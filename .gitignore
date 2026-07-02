@@ -1,0 +1,36 @@
+﻿# Flutter/Dart
+.dart_tool/
+.pub/
+.pub-cache/
+.packages
+pubspec.lock
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.fvm/
+*.iml
+*.ipr
+*.iws
+.idea/
+.gradle/
+*.keystore
+*.jks
+*.p12
+
+# iOS
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/.last_build_id
+
+# Android
+android/local.properties
+
+# Environment
+.env
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
