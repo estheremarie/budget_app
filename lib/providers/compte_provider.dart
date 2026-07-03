@@ -1,166 +1,357 @@
 // lib/providers/compte_provider.dart
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import '../config/api_config.dart';
+import '../providers/auth_provider.dart';
 
 class CompteProvider extends ChangeNotifier {
   List<Map<String, dynamic>> _comptes = [];
   bool _isLoading = false;
   String? _errorMessage;
   Map<String, dynamic>? _stats;
+  Map<String, dynamic>? _regulations;
+  Map<String, dynamic>? _creditsAnnules;
+  String? _token;
 
   List<Map<String, dynamic>> get comptes => _comptes;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   Map<String, dynamic>? get stats => _stats;
+  Map<String, dynamic>? get regulations => _regulations;
+  Map<String, dynamic>? get creditsAnnules => _creditsAnnules;
 
-  // Methode pour charger les comptes
+  // ============================================================
+  // INITIALISATION
+  // ============================================================
+
+  // Initialiser le provider avec le contexte
+  void init(BuildContext context) {
+    // Récupérer le token depuis AuthProvider
+    final authProvider = context.read<AuthProvider>();
+    _token = authProvider.token;
+    notifyListeners();
+  }
+
+  // ============================================================
+  // MÉTHODES DE CHARGEMENT
+  // ============================================================
+
+  // Charger les comptes depuis l'API
   Future<void> loadComptes({String? annee}) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      // Simule un chargement depuis une API ou une base de donnees
-      await Future.delayed(const Duration(milliseconds: 500));
-      
-      // Exemple de donnees
-      _comptes = [
-        {
-          'id': 1,
-          'num_compte': '6561',
-          'nom_compte': 'Frais de soins medicaux',
-          'credit_initial': 500000.0,
-          'credit_actuel': 325000.0,
-          'taux_global': 35.0,
-          'annee': annee ?? '2025',
-        },
-        {
-          'id': 2,
-          'num_compte': '6562',
-          'nom_compte': 'Frais de transport',
-          'credit_initial': 650000.0,
-          'credit_actuel': 520000.0,
-          'taux_global': 20.0,
-          'annee': annee ?? '2025',
-        },
-        {
-          'id': 3,
-          'num_compte': '6563',
-          'nom_compte': 'Frais de restauration',
-          'credit_initial': 450000.0,
-          'credit_actuel': 450000.0,
-          'taux_global': 0.0,
-          'annee': annee ?? '2025',
-        },
-        {
-          'id': 4,
-          'num_compte': '6564',
-          'nom_compte': 'Frais de formation',
-          'credit_initial': 380000.0,
-          'credit_actuel': 350000.0,
-          'taux_global': 8.0,
-          'annee': annee ?? '2025',
-        },
-        {
-          'id': 5,
-          'num_compte': '6565',
-          'nom_compte': "Frais d'infrastructure",
-          'credit_initial': 750000.0,
-          'credit_actuel': 560000.0,
-          'taux_global': 25.0,
-          'annee': annee ?? '2025',
-        },
-      ];
+      final token = await _getToken();
+      if (token == null || token.isEmpty) {
+        _errorMessage = 'Token d\'authentification manquant';
+        _isLoading = false;
+        notifyListeners();
+        return;
+      }
+
+      final response = await http.get(
+        Uri.parse('${ApiConfig.comptesUrl}?annee=${annee ?? '2025'}'),
+        headers: ApiConfig.getHeaders(token),
+      );
+
+      print('📡 Comptes API Status: ${response.statusCode}');
+      print('📡 Comptes API Response: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true) {
+          _comptes = List<Map<String, dynamic>>.from(data['data']);
+        } else {
+          _errorMessage = data['message'] ?? 'Erreur lors du chargement';
+        }
+      } else if (response.statusCode == 401) {
+        _errorMessage = 'Session expirée, veuillez vous reconnecter';
+      } else {
+        _errorMessage = 'Erreur ${response.statusCode}: ${response.body}';
+      }
       
       _isLoading = false;
       notifyListeners();
     } catch (e) {
       _isLoading = false;
       _errorMessage = 'Erreur lors du chargement des comptes: $e';
+      print('❌ Erreur loadComptes: $e');
       notifyListeners();
       rethrow;
     }
   }
 
-  // Methode pour charger les statistiques
+  // Charger les statistiques depuis l'API
   Future<void> loadStats() async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
     try {
-      await Future.delayed(const Duration(milliseconds: 300));
+      final token = await _getToken();
+      if (token == null || token.isEmpty) {
+        _errorMessage = 'Token d\'authentification manquant';
+        _isLoading = false;
+        notifyListeners();
+        return;
+      }
+
+      final response = await http.get(
+        Uri.parse('${ApiConfig.comptesUrl}/stats'),
+        headers: ApiConfig.getHeaders(token),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true) {
+          _stats = data['data'];
+        } else {
+          _errorMessage = data['message'] ?? 'Erreur lors du chargement des stats';
+        }
+      } else {
+        _errorMessage = 'Erreur ${response.statusCode}';
+      }
       
-      _stats = {
-        'total_comptes': _comptes.length,
-        'total_credit_initial': _comptes.fold(0.0, (sum, c) => sum + (c['credit_initial'] ?? 0.0)),
-        'total_credit_actuel': _comptes.fold(0.0, (sum, c) => sum + (c['credit_actuel'] ?? 0.0)),
-        'taux_moyen': _comptes.isEmpty ? 0.0 : _comptes.fold(0.0, (sum, c) => sum + (c['taux_global'] ?? 0.0)) / _comptes.length,
-      };
-      
+      _isLoading = false;
       notifyListeners();
     } catch (e) {
+      _isLoading = false;
       _errorMessage = 'Erreur lors du chargement des stats: $e';
       notifyListeners();
       rethrow;
     }
   }
 
-  // Methode pour creer un compte
+  // Charger les régulations d'un compte
+  Future<void> loadRegulations(String numCompte, int annee) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final token = await _getToken();
+      if (token == null || token.isEmpty) {
+        _errorMessage = 'Token d\'authentification manquant';
+        _isLoading = false;
+        notifyListeners();
+        return;
+      }
+
+      final response = await http.get(
+        Uri.parse('${ApiConfig.regulationsUrl}?num_compte=$numCompte&annee=$annee'),
+        headers: ApiConfig.getHeaders(token),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true) {
+          _regulations = data['data'];
+        } else {
+          _errorMessage = data['message'] ?? 'Erreur lors du chargement des régulations';
+        }
+      } else {
+        _errorMessage = 'Erreur ${response.statusCode}';
+      }
+      
+      _isLoading = false;
+      notifyListeners();
+    } catch (e) {
+      _isLoading = false;
+      _errorMessage = 'Erreur lors du chargement des régulations: $e';
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  // Charger les crédits annuels
+  Future<void> loadCreditsAnnules(String numCompte, int annee) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final token = await _getToken();
+      if (token == null || token.isEmpty) {
+        _errorMessage = 'Token d\'authentification manquant';
+        _isLoading = false;
+        notifyListeners();
+        return;
+      }
+
+      final response = await http.get(
+        Uri.parse('${ApiConfig.creditsAnnulesUrl}?num_compte=$numCompte&annee=$annee'),
+        headers: ApiConfig.getHeaders(token),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true) {
+          _creditsAnnules = data['data'];
+        } else {
+          _errorMessage = data['message'] ?? 'Erreur lors du chargement des crédits';
+        }
+      } else {
+        _errorMessage = 'Erreur ${response.statusCode}';
+      }
+      
+      _isLoading = false;
+      notifyListeners();
+    } catch (e) {
+      _isLoading = false;
+      _errorMessage = 'Erreur lors du chargement des crédits: $e';
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  // ============================================================
+  // MÉTHODES DE CRÉATION
+  // ============================================================
+
+  // Créer un compte
   Future<bool> createCompte(Map<String, dynamic> compteData) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      await Future.delayed(const Duration(milliseconds: 500));
+      final token = await _getToken();
+      if (token == null || token.isEmpty) {
+        _errorMessage = 'Token d\'authentification manquant';
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
+
+      final response = await http.post(
+        Uri.parse(ApiConfig.comptesUrl),
+        headers: ApiConfig.getHeaders(token),
+        body: json.encode(compteData),
+      );
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true) {
+          _isLoading = false;
+          notifyListeners();
+          await loadComptes(); // Recharger la liste
+          return true;
+        } else {
+          _errorMessage = data['message'] ?? 'Erreur lors de la création';
+        }
+      } else {
+        final data = json.decode(response.body);
+        _errorMessage = data['message'] ?? 'Erreur ${response.statusCode}';
+      }
       
-      final newCompte = {
-        'id': _comptes.length + 1,
-        'num_compte': compteData['num_compte'],
-        'nom_compte': compteData['nom_compte'],
-        'credit_initial': compteData['credit_initial']?.toDouble() ?? 0.0,
-        'credit_actuel': compteData['credit_actuel']?.toDouble() ?? 0.0,
-        'taux_global': compteData['taux_global']?.toDouble() ?? 0.0,
-        'annee': compteData['annee'] ?? '2025',
-        'region': compteData['region'] ?? 'Haute Matsiatra',
-      };
-      
-      _comptes.add(newCompte);
       _isLoading = false;
       notifyListeners();
-      return true;
+      return false;
     } catch (e) {
       _isLoading = false;
-      _errorMessage = 'Erreur lors de la creation: $e';
+      _errorMessage = 'Erreur lors de la création: $e';
       notifyListeners();
       return false;
     }
   }
 
-  // Methode pour mettre a jour un compte
+  // Mettre à jour une régulation
+  Future<bool> updateRegulation(String numCompte, int annee, int trimestre, double taux) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final token = await _getToken();
+      if (token == null || token.isEmpty) {
+        _errorMessage = 'Token d\'authentification manquant';
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
+
+      final response = await http.put(
+        Uri.parse(ApiConfig.regulationsUrl),
+        headers: ApiConfig.getHeaders(token),
+        body: json.encode({
+          'num_compte': numCompte,
+          'annee': annee,
+          'trimestre': trimestre,
+          'taux_regulation': taux,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true) {
+          _isLoading = false;
+          notifyListeners();
+          await loadRegulations(numCompte, annee); // Recharger les régulations
+          return true;
+        } else {
+          _errorMessage = data['message'] ?? 'Erreur lors de la mise à jour';
+        }
+      } else {
+        _errorMessage = 'Erreur ${response.statusCode}';
+      }
+      
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      _isLoading = false;
+      _errorMessage = 'Erreur lors de la mise à jour: $e';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  // ============================================================
+  // MÉTHODES DE MISE À JOUR
+  // ============================================================
+
+  // Mettre à jour un compte
   Future<bool> updateCompte(int id, Map<String, dynamic> compteData) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      await Future.delayed(const Duration(milliseconds: 500));
-      
-      final index = _comptes.indexWhere((c) => c['id'] == id);
-      if (index == -1) {
+      final token = await _getToken();
+      if (token == null || token.isEmpty) {
+        _errorMessage = 'Token d\'authentification manquant';
         _isLoading = false;
-        _errorMessage = 'Compte non trouve';
         notifyListeners();
         return false;
       }
 
-      _comptes[index] = {
-        ..._comptes[index],
-        'nom_compte': compteData['nom_compte'] ?? _comptes[index]['nom_compte'],
-        'credit_initial': compteData['credit_initial']?.toDouble() ?? _comptes[index]['credit_initial'],
-        'credit_actuel': compteData['credit_actuel']?.toDouble() ?? _comptes[index]['credit_actuel'],
-        'taux_global': compteData['taux_global']?.toDouble() ?? _comptes[index]['taux_global'],
-      };
+      final response = await http.put(
+        Uri.parse('${ApiConfig.comptesUrl}/$id'),
+        headers: ApiConfig.getHeaders(token),
+        body: json.encode(compteData),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true) {
+          _isLoading = false;
+          notifyListeners();
+          await loadComptes(); // Recharger la liste
+          return true;
+        } else {
+          _errorMessage = data['message'] ?? 'Erreur lors de la modification';
+        }
+      } else {
+        _errorMessage = 'Erreur ${response.statusCode}';
+      }
       
       _isLoading = false;
       notifyListeners();
-      return true;
+      return false;
     } catch (e) {
       _isLoading = false;
       _errorMessage = 'Erreur lors de la modification: $e';
@@ -169,27 +360,47 @@ class CompteProvider extends ChangeNotifier {
     }
   }
 
-  // Methode pour supprimer un compte
+  // ============================================================
+  // MÉTHODES DE SUPPRESSION
+  // ============================================================
+
+  // Supprimer un compte
   Future<bool> deleteCompte(int id) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      await Future.delayed(const Duration(milliseconds: 500));
-      
-      final index = _comptes.indexWhere((c) => c['id'] == id);
-      if (index == -1) {
+      final token = await _getToken();
+      if (token == null || token.isEmpty) {
+        _errorMessage = 'Token d\'authentification manquant';
         _isLoading = false;
-        _errorMessage = 'Compte non trouve';
         notifyListeners();
         return false;
       }
 
-      _comptes.removeAt(index);
+      final response = await http.delete(
+        Uri.parse('${ApiConfig.comptesUrl}/$id'),
+        headers: ApiConfig.getHeaders(token),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true) {
+          _isLoading = false;
+          notifyListeners();
+          await loadComptes(); // Recharger la liste
+          return true;
+        } else {
+          _errorMessage = data['message'] ?? 'Erreur lors de la suppression';
+        }
+      } else {
+        _errorMessage = 'Erreur ${response.statusCode}';
+      }
+      
       _isLoading = false;
       notifyListeners();
-      return true;
+      return false;
     } catch (e) {
       _isLoading = false;
       _errorMessage = 'Erreur lors de la suppression: $e';
@@ -198,7 +409,28 @@ class CompteProvider extends ChangeNotifier {
     }
   }
 
-  // Methode pour obtenir un compte par son id
+  // ============================================================
+  // MÉTHODES UTILITAIRES
+  // ============================================================
+
+  // Récupérer le token (public)
+  Future<String?> _getToken() async {
+    // Si le token est déjà stocké, le retourner
+    if (_token != null && _token!.isNotEmpty) {
+      return _token;
+    }
+    // Sinon, essayer de le récupérer depuis AuthProvider via le contexte
+    // Note: Cette méthode doit être appelée avec un contexte valide
+    return null;
+  }
+
+  // Mettre à jour le token (appelé par AuthProvider après login)
+  void setToken(String token) {
+    _token = token;
+    notifyListeners();
+  }
+
+  // Obtenir un compte par son ID
   Map<String, dynamic>? getCompteById(int id) {
     try {
       return _comptes.firstWhere((c) => c['id'] == id);
@@ -207,16 +439,66 @@ class CompteProvider extends ChangeNotifier {
     }
   }
 
-  // Methode pour vider la liste
+  // Obtenir un compte par son numéro
+  Map<String, dynamic>? getCompteByNum(String numCompte) {
+    try {
+      return _comptes.firstWhere((c) => c['num_compte'] == numCompte);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Vider la liste des comptes
   void clearComptes() {
     _comptes.clear();
     _stats = null;
+    _regulations = null;
+    _creditsAnnules = null;
     notifyListeners();
   }
 
-  // Methode pour reinitialiser les erreurs
+  // Réinitialiser les erreurs
   void clearError() {
     _errorMessage = null;
     notifyListeners();
+  }
+
+  // ============================================================
+  // MÉTHODES DE RECHERCHE (avec données locales)
+  // ============================================================
+
+  // Filtrer les comptes par année
+  List<Map<String, dynamic>> getComptesByAnnee(String annee) {
+    return _comptes.where((c) => c['annee'] == annee).toList();
+  }
+
+  // Filtrer les comptes par région
+  List<Map<String, dynamic>> getComptesByRegion(String region) {
+    return _comptes.where((c) => c['region'] == region).toList();
+  }
+
+  // Obtenir le nombre total de comptes
+  int get totalComptes => _comptes.length;
+
+  // Obtenir le crédit total
+  double get totalCreditInitial {
+    return _comptes.fold(0.0, (sum, c) => sum + (c['credit_initial'] ?? 0.0));
+  }
+
+  // Obtenir le crédit actuel total
+  double get totalCreditActuel {
+    return _comptes.fold(0.0, (sum, c) => sum + (c['credit_actuel'] ?? 0.0));
+  }
+
+  // Obtenir la consommation totale
+  double get totalConsomme {
+    return _comptes.fold(0.0, (sum, c) => sum + (c['credit_consomme'] ?? 0.0));
+  }
+
+  // Obtenir le taux moyen
+  double get tauxMoyen {
+    if (_comptes.isEmpty) return 0.0;
+    final total = _comptes.fold(0.0, (sum, c) => sum + (c['taux_global'] ?? 0.0));
+    return total / _comptes.length;
   }
 }

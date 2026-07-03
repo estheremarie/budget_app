@@ -1,6 +1,8 @@
+// lib/screens/login_screen.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../providers/compte_provider.dart';
 import '../utils/constants.dart';
 import 'home_screen.dart';
 
@@ -45,13 +47,13 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _rememberMe = false;
   String? _errorMessage;
   
-  // ✅ États pour le workflow de récupération
+  // États pour le workflow de récupération
   bool _isForgotPassword = false;
   bool _codeSent = false;
   bool _isVerifyingCode = false;
   String? _resetToken;
 
-  // ✅ LOGIN
+  // LOGIN
   Future<void> _login() async {
     final username = _usernameController.text.trim();
     final password = _passwordController.text.trim();
@@ -74,6 +76,8 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     final authProvider = context.read<AuthProvider>();
+    final compteProvider = context.read<CompteProvider>();
+    
     final success = await authProvider.login(username, password);
 
     setState(() {
@@ -81,6 +85,12 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     if (success && mounted) {
+      // ✅ Sauvegarder le token dans CompteProvider
+      if (authProvider.token != null && authProvider.token!.isNotEmpty) {
+        compteProvider.setToken(authProvider.token!);
+        print('✅ Token sauvegardé dans CompteProvider');
+      }
+      
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -102,7 +112,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // ✅ Étape 1 : Demander le code de récupération
+  // Étape 1 : Demander le code de récupération
   Future<void> _sendRecoveryCode() async {
     final email = _emailController.text.trim();
 
@@ -157,7 +167,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // ✅ Étape 2 : Vérifier le code et réinitialiser le mot de passe
+  // Étape 2 : Vérifier le code et réinitialiser le mot de passe
   Future<void> _verifyCodeAndResetPassword() async {
     final code = _codeController.text.trim();
     final newPassword = _newPasswordController.text.trim();
@@ -293,7 +303,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // ✅ Header avec dégradé vert profond
+                      // Header avec dégradé vert profond
                       Container(
                         height: 120,
                         width: double.infinity,
@@ -407,11 +417,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            // ✅ Logo SRB - CORRIGÉ : plus de marge négative
+                            // Logo SRB
                             Container(
                               width: isSmallScreen ? 80 : 100,
                               height: isSmallScreen ? 80 : 100,
-                              margin: const EdgeInsets.only(top: 0), // ✅ Marge positive
+                              margin: const EdgeInsets.only(top: 0),
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 gradient: LinearGradient(
@@ -474,7 +484,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             
                             const SizedBox(height: 16),
                             
-                            // ✅ Séparateur avec dégradé
+                            // Séparateur avec dégradé
                             Container(
                               height: 3,
                               width: 60,
@@ -493,7 +503,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             
                             const SizedBox(height: 20),
                             
-                            // ✅ Message d'erreur
+                            // Message d'erreur
                             if (_errorMessage != null)
                               Container(
                                 padding: const EdgeInsets.all(12),
@@ -533,7 +543,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             
                             if (_errorMessage != null) const SizedBox(height: 16),
                             
-                            // ✅ MODE CONNEXION
+                            // MODE CONNEXION
                             if (!_isForgotPassword) ...[
                               Container(
                                 decoration: BoxDecoration(
@@ -546,6 +556,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 child: TextField(
                                   controller: _usernameController,
                                   style: const TextStyle(fontSize: 15),
+                                  onSubmitted: (_) => _login(),
                                   decoration: InputDecoration(
                                     hintText: "Nom d'utilisateur",
                                     hintStyle: TextStyle(
@@ -592,6 +603,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   controller: _passwordController,
                                   obscureText: _obscurePassword,
                                   style: const TextStyle(fontSize: 15),
+                                  onSubmitted: (_) => _login(),
                                   decoration: InputDecoration(
                                     hintText: "Mot de passe",
                                     hintStyle: TextStyle(
@@ -641,7 +653,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ],
                             
-                            // ✅ MODE RÉCUPÉRATION
+                            // MODE RÉCUPÉRATION
                             if (_isForgotPassword) ...[
                               if (!_codeSent) ...[
                                 Container(
@@ -682,6 +694,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     controller: _emailController,
                                     style: const TextStyle(fontSize: 15),
                                     keyboardType: TextInputType.emailAddress,
+                                    onSubmitted: (_) => _sendRecoveryCode(),
                                     decoration: InputDecoration(
                                       hintText: "Adresse email",
                                       hintStyle: TextStyle(
@@ -758,6 +771,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     keyboardType: TextInputType.number,
                                     maxLength: 6,
                                     textAlign: TextAlign.center,
+                                    onSubmitted: (_) => _verifyCodeAndResetPassword(),
                                     decoration: InputDecoration(
                                       hintText: "Code à 6 chiffres",
                                       hintStyle: TextStyle(
@@ -805,6 +819,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     controller: _newPasswordController,
                                     obscureText: true,
                                     style: const TextStyle(fontSize: 15),
+                                    onSubmitted: (_) => _verifyCodeAndResetPassword(),
                                     decoration: InputDecoration(
                                       hintText: "Nouveau mot de passe (min 6 caractères)",
                                       hintStyle: TextStyle(
@@ -851,6 +866,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     controller: _confirmPasswordController,
                                     obscureText: true,
                                     style: const TextStyle(fontSize: 15),
+                                    onSubmitted: (_) => _verifyCodeAndResetPassword(),
                                     decoration: InputDecoration(
                                       hintText: "Confirmer le mot de passe",
                                       hintStyle: TextStyle(
@@ -889,7 +905,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             
                             const SizedBox(height: 16),
                             
-                            // ✅ OPTIONS
+                            // OPTIONS
                             if (!_isForgotPassword) ...[
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -971,7 +987,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             
                             const SizedBox(height: 20),
                             
-                            // ✅ BOUTON PRINCIPAL
+                            // BOUTON PRINCIPAL
                             SizedBox(
                               width: double.infinity,
                               child: ElevatedButton(
@@ -1027,7 +1043,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                             
-                            // ✅ BOUTON RETOUR
+                            // BOUTON RETOUR
                             if (_isForgotPassword) ...[
                               const SizedBox(height: 8),
                               TextButton(
@@ -1066,7 +1082,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             
                             const SizedBox(height: 16),
                             
-                            // ✅ SÉPARATEUR
+                            // SÉPARATEUR
                             Row(
                               children: [
                                 Expanded(
@@ -1098,7 +1114,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             
                             const SizedBox(height: 16),
                             
-                            // ✅ BOUTON GOOGLE
+                            // BOUTON GOOGLE
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
@@ -1117,7 +1133,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             
                             const SizedBox(height: 20),
                             
-                            // ✅ PIED DE PAGE
+                            // PIED DE PAGE
                             Column(
                               children: [
                                 Text(
@@ -1155,7 +1171,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // ✅ Bouton Google
+  // Bouton Google
   Widget _buildGoogleButton({
     required VoidCallback onPressed,
   }) {
@@ -1211,7 +1227,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-// ✅ CustomPainter Google
+// CustomPainter Google
 class GoogleIconPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {

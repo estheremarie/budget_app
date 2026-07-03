@@ -1,3 +1,4 @@
+// lib/models/user_model.dart
 class UserModel {
   final int id;
   final String username;
@@ -26,6 +27,7 @@ class UserModel {
     );
   }
 
+  // ✅ GETTER fullName pour afficher le nom complet
   String get fullName {
     if (nom != null && prenom != null && nom!.isNotEmpty && prenom!.isNotEmpty) {
       return '$prenom $nom';

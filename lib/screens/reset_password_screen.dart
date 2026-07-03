@@ -1,3 +1,4 @@
+// lib/screens/reset_password_screen.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
@@ -54,7 +55,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     });
 
     final authProvider = context.read<AuthProvider>();
-    // ✅ Utiliser resetPassword avec 2 arguments
     final success = await authProvider.resetPassword(widget.token, newPassword);
 
     setState(() {
