@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../providers/auth_provider.dart';
 import '../providers/compte_provider.dart';
+import '../providers/transaction_provider.dart';
 import '../utils/constants.dart';
 import '../widgets/sidebar.dart';
 import 'home_screen.dart';
@@ -17,7 +18,7 @@ class PerformanceAnalyseScreen extends StatefulWidget {
   State<PerformanceAnalyseScreen> createState() => _PerformanceAnalyseScreenState();
 }
 
-class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
+class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> with SingleTickerProviderStateMixin {
   // ============================================================
   // VARIABLES DE FILTRES
   // ============================================================
@@ -26,13 +27,15 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
   String _selectedMois = 'Tous les mois';
   bool _isLoading = false;
   int _footerIndex = 3;
+  int _selectedTabIndex = 0;
+  
+  late TabController _tabController;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   
-  final List<String> _annees = ['2022', '2023', '2024', '2025'];
-  final List<String> _periodes = ['Mensuel', 'Annuel'];
+  final List<String> _annees = ['2022', '2023', '2024', '2025', '2026'];
+  final List<String> _periodes = ['Mensuel', 'Trimestriel', 'Annuel'];
   final List<String> _mois = [
-    'Tous les mois',
-    'Janvier', 'Fevrier', 'Mars', 'Avril', 'Mai', 'Juin',
+    'Tous les mois', 'Janvier', 'Fevrier', 'Mars', 'Avril', 'Mai', 'Juin',
     'Juillet', 'Aout', 'Septembre', 'Octobre', 'Novembre', 'Decembre'
   ];
 
@@ -40,18 +43,19 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
   // DONNEES
   // ============================================================
   List<Map<String, dynamic>> _comptes = [];
+  List<Map<String, dynamic>> _transactions = [];
   
   final List<Color> _couleurs = [
-    Colors.blue,
-    Colors.green,
-    Colors.orange,
-    Colors.purple,
-    Colors.red,
-    Colors.teal,
-    Colors.pink,
-    Colors.indigo,
-    Colors.cyan,
-    Colors.amber,
+    Color(0xFF4285F4), // Bleu Google
+    Color(0xFF34A853), // Vert
+    Color(0xFFFBBC05), // Jaune
+    Color(0xFFEA4335), // Rouge
+    Color(0xFF9C27B0), // Violet
+    Color(0xFF00BCD4), // Cyan
+    Color(0xFFFF6D00), // Orange
+    Color(0xFFE91E63), // Rose
+    Color(0xFF3F51B5), // Indigo
+    Color(0xFF8BC34A), // Vert clair
   ];
 
   // ============================================================
@@ -60,7 +64,19 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      setState(() {
+        _selectedTabIndex = _tabController.index;
+      });
+    });
     _chargerDonnees();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   // ============================================================
@@ -73,33 +89,15 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
 
     try {
       final compteProvider = context.read<CompteProvider>();
+      final transactionProvider = context.read<TransactionProvider>();
       
-      if (compteProvider.comptes != null && compteProvider.comptes!.isNotEmpty) {
-        final comptesData = compteProvider.comptes!;
-        
-        _comptes = comptesData.map((compte) {
-          final creditInitial = (compte['credit_initial'] ?? 0).toDouble();
-          final creditActuel = (compte['credit_actuel'] ?? 0).toDouble();
-          final consomme = (compte['credit_consomme'] ?? 0).toDouble();
-          final montantConsomme = consomme > 0 ? consomme : (creditInitial - creditActuel);
-          
-          final montantsMensuels = List<double>.generate(12, (index) {
-            if (montantConsomme > 0) {
-              final facteur = 0.5 + (index / 12) * 0.5;
-              return (montantConsomme / 12) * facteur;
-            }
-            return 0.0;
-          });
-          
-          return {
-            ...compte,
-            'montants': montantsMensuels,
-            'montant_total': montantConsomme,
-          };
-        }).toList();
-      } else {
-        _utiliserDonneesDemo();
-      }
+      await Future.wait([
+        compteProvider.loadComptes(annee: _selectedAnnee),
+        transactionProvider.loadTransactions(),
+      ]);
+      
+      _comptes = compteProvider.comptes;
+      _transactions = transactionProvider.transactions;
 
     } catch (e) {
       print('Erreur lors du chargement des donnees: $e');
@@ -120,7 +118,7 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
         'num_compte': '6561', 
         'nom_compte': 'Frais de soins medicaux', 
         'montants': <double>[1200, 1500, 800, 2000, 1800, 900, 2100, 1600, 1300, 1700, 1400, 1900],
-        'montant_total': 17500.0,
+        'montant_total': 175000,
         'credit_initial': 500000,
         'credit_actuel': 325000,
         'credit_consomme': 175000
@@ -129,7 +127,7 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
         'num_compte': '6562', 
         'nom_compte': 'Frais de transport', 
         'montants': <double>[800, 600, 1000, 700, 900, 1100, 500, 1200, 800, 600, 1000, 900],
-        'montant_total': 13000.0,
+        'montant_total': 130000,
         'credit_initial': 650000,
         'credit_actuel': 520000,
         'credit_consomme': 130000
@@ -138,7 +136,7 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
         'num_compte': '6563', 
         'nom_compte': 'Frais de restauration', 
         'montants': <double>[400, 300, 500, 200, 600, 700, 300, 400, 500, 200, 600, 800],
-        'montant_total': 0.0,
+        'montant_total': 0,
         'credit_initial': 450000,
         'credit_actuel': 450000,
         'credit_consomme': 0
@@ -147,7 +145,7 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
         'num_compte': '6564', 
         'nom_compte': 'Frais de formation', 
         'montants': <double>[1500, 1200, 1800, 900, 2000, 1600, 1400, 1700, 1300, 1900, 1500, 1100],
-        'montant_total': 3000.0,
+        'montant_total': 30000,
         'credit_initial': 380000,
         'credit_actuel': 350000,
         'credit_consomme': 30000
@@ -156,7 +154,7 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
         'num_compte': '6565', 
         'nom_compte': "Frais d'infrastructure", 
         'montants': <double>[600, 700, 500, 800, 400, 900, 600, 500, 700, 800, 600, 900],
-        'montant_total': 19000.0,
+        'montant_total': 190000,
         'credit_initial': 750000,
         'credit_actuel': 560000,
         'credit_consomme': 190000
@@ -191,35 +189,21 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
     return montants > 0 ? total / montants : 0;
   }
 
-  List<double> _getMontantsFiltres(Map<String, dynamic> compte) {
-    List<double> montants = [];
-    
-    if (compte.containsKey('montants')) {
-      final rawMontants = compte['montants'] as List<dynamic>;
-      montants = rawMontants.map((e) => (e ?? 0).toDouble()).cast<double>().toList();
-    } else {
-      final total = _getMontantTotal(compte);
-      montants = List<double>.generate(12, (index) {
-        if (total > 0) {
-          return (total / 12) * (0.5 + (index / 12) * 0.5);
-        }
-        return 0.0;
-      });
-    }
+  double _getResteALiquider(Map<String, dynamic> compte) {
+    final total = _getMontantTotal(compte);
+    final creditInitial = _toDouble(compte['credit_initial']);
+    return creditInitial - total;
+  }
 
-    if (_selectedPeriode == 'Annuel') {
-      return [montants.fold(0.0, (sum, e) => sum + e)];
-    } else {
-      if (_selectedMois == 'Tous les mois') {
-        return montants;
-      } else {
-        final index = _mois.indexOf(_selectedMois) - 1;
-        if (index >= 0 && index < montants.length) {
-          return [montants[index]];
-        }
-        return [0.0];
-      }
+  double _toDouble(dynamic value) {
+    if (value == null) return 0.0;
+    if (value is double) return value;
+    if (value is int) return value.toDouble();
+    if (value is String) {
+      final cleaned = value.replaceAll(',', '.').trim();
+      return double.tryParse(cleaned) ?? 0.0;
     }
+    return 0.0;
   }
 
   List<Map<String, dynamic>> _getComptesTries() {
@@ -233,9 +217,9 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
   // ============================================================
   String _formatMontant(double montant) {
     if (montant >= 1000000) {
-      return '${(montant / 1000000).toStringAsFixed(1)} Million Ar';
+      return '${(montant / 1000000).toStringAsFixed(1)}M Ar';
     } else if (montant >= 1000) {
-      return '${montant.toStringAsFixed(0)} Ar';
+      return '${NumberFormat('#,##0', 'fr_FR').format(montant)} Ar';
     } else {
       return '${montant.toStringAsFixed(0)} Ar';
     }
@@ -292,17 +276,14 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
                 builder: (context) => const TransactionsScreen(),
               ),
             );
-          } else if (index == 3) {
-            // Deja sur Performance
           }
         },
       ),
       body: Column(
         children: [
-          // HEADER
           _buildHeader(context, user, isSmallScreen),
-          
-          // CONTENU PRINCIPAL
+          _buildFilters(isSmallScreen),
+          _buildTabBar(isSmallScreen),
           Expanded(
             child: _isLoading
                 ? const Center(
@@ -310,52 +291,14 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
                       color: AppColors.vertPrincipal,
                     ),
                   )
-                : _comptes.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.analytics, size: 64, color: AppColors.textSecondary),
-                            const SizedBox(height: 16),
-                            Text(
-                              'Aucune donnee disponible',
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            ElevatedButton(
-                              onPressed: _chargerDonnees,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.vertPrincipal,
-                                foregroundColor: Colors.white,
-                              ),
-                              child: const Text('Charger les donnees'),
-                            ),
-                          ],
-                        ),
-                      )
-                    : SingleChildScrollView(
-                        padding: EdgeInsets.all(isSmallScreen ? 12 : 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildFilters(isSmallScreen),
-                            const SizedBox(height: 16),
-                            _buildCompteLePlusActif(isSmallScreen),
-                            const SizedBox(height: 16),
-                            _buildGraphiquePrincipal(isSmallScreen),
-                            const SizedBox(height: 16),
-                            _buildAnalyseComparative(isSmallScreen),
-                            const SizedBox(height: 16),
-                            _buildDetailMontants(isSmallScreen),
-                          ],
-                        ),
-                      ),
+                : TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildAnalyseComparativeContent(isSmallScreen),
+                      _buildPerformanceContent(isSmallScreen),
+                    ],
+                  ),
           ),
-          
-          // FOOTER
           _buildCustomFooter(context, isSmallScreen),
         ],
       ),
@@ -363,7 +306,7 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
   }
 
   // ============================================================
-  // HEADER AVEC MENU HAMBURGER (comme dans home_screen)
+  // HEADER
   // ============================================================
   Widget _buildHeader(BuildContext context, dynamic user, bool isSmallScreen) {
     return Container(
@@ -387,7 +330,6 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
       ),
       child: Row(
         children: [
-          // MENU HAMBURGER
           Builder(
             builder: (context) {
               return GestureDetector(
@@ -406,8 +348,6 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
             },
           ),
           const SizedBox(width: 12),
-          
-          // TITRE
           const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -430,8 +370,6 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
               ],
             ),
           ),
-          
-          // PROFIL UTILISATEUR
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
@@ -504,8 +442,6 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
             ),
           ),
           const SizedBox(width: 8),
-          
-          // NOTIFICATIONS
           Stack(
             children: [
               Container(
@@ -540,57 +476,21 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
   // ============================================================
   Widget _buildFilters(bool isSmallScreen) {
     return Container(
-      padding: EdgeInsets.all(isSmallScreen ? 12 : 16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            Colors.white,
-            AppColors.vertPrincipal.withOpacity(0.03),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.vertPrincipal.withOpacity(0.08),
-            spreadRadius: 2,
-            blurRadius: 12,
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      color: Colors.white,
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        alignment: WrapAlignment.center,
         children: [
-          Row(
-            children: [
-              Icon(Icons.filter_list, color: AppColors.vertPrincipal, size: 20),
-              const SizedBox(width: 8),
-              Text(
-                'Filtres',
-                style: TextStyle(
-                  fontSize: isSmallScreen ? 14 : 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.vertPrincipal,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _buildFilterDropdown('Annee', _selectedAnnee, _annees, (value) => setState(() => _selectedAnnee = value!), isSmallScreen),
-              _buildFilterDropdown('Periode', _selectedPeriode, _periodes, (value) => setState(() => _selectedPeriode = value!), isSmallScreen),
-              if (_selectedPeriode == 'Mensuel')
-                _buildFilterDropdown('Mois', _selectedMois, _mois, (value) => setState(() => _selectedMois = value!), isSmallScreen),
-              IconButton(
-                onPressed: _chargerDonnees,
-                icon: const Icon(Icons.refresh, color: AppColors.vertPrincipal),
-                tooltip: 'Rafraichir',
-              ),
-            ],
+          _buildFilterDropdown('Annee', _selectedAnnee, _annees, (value) => setState(() => _selectedAnnee = value!), isSmallScreen),
+          _buildFilterDropdown('Periode', _selectedPeriode, _periodes, (value) => setState(() => _selectedPeriode = value!), isSmallScreen),
+          if (_selectedPeriode == 'Mensuel' || _selectedPeriode == 'Trimestriel')
+            _buildFilterDropdown('Mois', _selectedMois, _mois, (value) => setState(() => _selectedMois = value!), isSmallScreen),
+          IconButton(
+            onPressed: _chargerDonnees,
+            icon: const Icon(Icons.refresh, color: AppColors.vertPrincipal),
+            tooltip: 'Rafraichir',
           ),
         ],
       ),
@@ -627,336 +527,395 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
   }
 
   // ============================================================
-  // COMPTE LE PLUS ACTIF
+  // TAB BAR
   // ============================================================
-  Widget _buildCompteLePlusActif(bool isSmallScreen) {
-    final comptesTries = _getComptesTries();
-    final compteActif = comptesTries.isNotEmpty ? comptesTries[0] : null;
-    final montantTotal = compteActif != null ? _getMontantTotal(compteActif) : 0.0;
-    final totalGeneral = _comptes.fold(0.0, (sum, c) => sum + _getMontantTotal(c));
-
+  Widget _buildTabBar(bool isSmallScreen) {
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.vertPrincipal, AppColors.vertSecondaire],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+      color: Colors.white,
+      child: TabBar(
+        controller: _tabController,
+        indicatorColor: AppColors.vertPrincipal,
+        indicatorWeight: 3,
+        labelColor: AppColors.vertPrincipal,
+        unselectedLabelColor: AppColors.textSecondary,
+        labelStyle: TextStyle(
+          fontWeight: FontWeight.w600,
+          fontSize: isSmallScreen ? 13 : 15,
         ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.vertPrincipal.withOpacity(0.3),
-            spreadRadius: 2,
-            blurRadius: 10,
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.emoji_events, color: Colors.white, size: 28),
-              ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Compte le plus actif',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    Text(
-                      'Base sur le montant total retire',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.white70,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (compteActif != null)
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${compteActif['num_compte'] ?? compteActif['num']} - ${compteActif['nom_compte'] ?? compteActif['nom']}',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            const Icon(Icons.trending_up, color: Colors.white, size: 16),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Montant total : ${_formatMontant(montantTotal)}',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      totalGeneral > 0 
-                          ? '${((montantTotal / totalGeneral) * 100).toStringAsFixed(1)}%'
-                          : '0%',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.vertPrincipal,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+        unselectedLabelStyle: TextStyle(
+          fontWeight: FontWeight.w500,
+          fontSize: isSmallScreen ? 12 : 14,
+        ),
+        tabs: const [
+          Tab(text: 'Analyse Comparative'),
+          Tab(text: 'Performances'),
         ],
       ),
     );
   }
 
   // ============================================================
-  // GRAPHIQUE PRINCIPAL
+  // ANALYSE COMPARATIVE - HISTOGRAMME AMELIORE
   // ============================================================
-  Widget _buildGraphiquePrincipal(bool isSmallScreen) {
+  Widget _buildAnalyseComparativeContent(bool isSmallScreen) {
     final comptesTries = _getComptesTries();
+    final totalGeneral = _comptes.fold(0.0, (sum, c) => sum + _getMontantTotal(c));
     final maxMontant = comptesTries.isNotEmpty ? _getMontantTotal(comptesTries[0]) : 1.0;
-    final maxEchelle = maxMontant > 1200000 ? maxMontant * 1.1 : 1200000.0;
+    
+    // ✅ Échelle adaptée avec des valeurs plus lisibles
+    final maxEchelle = maxMontant > 1200000 ? maxMontant * 1.15 : 1200000.0;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Colors.white, AppColors.vertPrincipal.withOpacity(0.03)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.vertPrincipal.withOpacity(0.08),
-            spreadRadius: 2,
-            blurRadius: 12,
-          ),
-        ],
-      ),
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(isSmallScreen ? 12 : 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(Icons.bar_chart, color: AppColors.vertPrincipal, size: 24),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          // Sous-titre
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.vertPrincipal.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.bar_chart, color: AppColors.vertPrincipal, size: 18),
+                const SizedBox(width: 8),
+                Text(
+                  '📊 Montants retires par compte',
+                  style: TextStyle(
+                    fontSize: isSmallScreen ? 14 : 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.vertPrincipal,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          
+          // ✅ GRAPHIQUE AMELIORE
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Colors.white, AppColors.vertPrincipal.withOpacity(0.03)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.vertPrincipal.withOpacity(0.08),
+                  spreadRadius: 2,
+                  blurRadius: 12,
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Titre du graphique
+                Row(
                   children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.vertPrincipal.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(Icons.show_chart, color: AppColors.vertPrincipal, size: 20),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Montants retires par compte',
+                            style: TextStyle(
+                              fontSize: isSmallScreen ? 14 : 16,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            'Annee: $_selectedAnnee • Periode: $_selectedPeriode',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                
+                // ✅ Échelle du graphique
+                _buildEchelleGraphique(isSmallScreen, maxEchelle),
+                const SizedBox(height: 8),
+                
+                // ✅ Histogramme
+                SizedBox(
+                  height: isSmallScreen ? 220 : 300,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: comptesTries.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final compte = entry.value;
+                      final montant = _getMontantTotal(compte);
+                      final hauteur = maxEchelle > 0 ? (montant / maxEchelle) * (isSmallScreen ? 170 : 250) : 0.0;
+                      final color = _couleurs[index % _couleurs.length];
+                      final hauteurFinale = hauteur > 8 ? hauteur : 8.0;
+                      final isMax = montant == comptesTries.first['montant_total'];
+
+                      return Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            // ✅ Étiquette du montant
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: isMax ? AppColors.vertPrincipal : Colors.grey.shade100,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                _formatMontantCourt(montant),
+                                style: TextStyle(
+                                  fontSize: isSmallScreen ? 8 : 10,
+                                  fontWeight: isMax ? FontWeight.bold : FontWeight.w600,
+                                  color: isMax ? Colors.white : AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            
+                            // ✅ Barre avec dégradé
+                            Container(
+                              height: hauteurFinale,
+                              width: isSmallScreen ? 22 : 36,
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.bottomCenter,
+                                  end: Alignment.topCenter,
+                                  colors: [
+                                    color,
+                                    color.withOpacity(0.7),
+                                    color.withOpacity(0.4),
+                                  ],
+                                  stops: const [0.0, 0.5, 1.0],
+                                ),
+                                borderRadius: BorderRadius.vertical(
+                                  top: Radius.circular(isSmallScreen ? 6 : 10),
+                                  bottom: const Radius.circular(2),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: color.withOpacity(0.3),
+                                    blurRadius: 6,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            
+                            // ✅ Numéro du compte
+                            Text(
+                              compte['num_compte']?.toString() ?? 'N/A',
+                              style: TextStyle(
+                                fontSize: isSmallScreen ? 9 : 11,
+                                fontWeight: isMax ? FontWeight.bold : FontWeight.w600,
+                                color: isMax ? AppColors.vertPrincipal : AppColors.textPrimary,
+                              ),
+                            ),
+                            
+                            // ✅ Nom du compte (tronqué si trop long)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 2),
+                              child: Text(
+                                (compte['nom_compte'] ?? '').length > 12 
+                                    ? '${(compte['nom_compte'] ?? '').substring(0, 12)}...' 
+                                    : (compte['nom_compte'] ?? ''),
+                                style: TextStyle(
+                                  fontSize: isSmallScreen ? 7 : 9,
+                                  color: AppColors.textSecondary,
+                                ),
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                
+                // ✅ Légende avec couleurs
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 6,
+                  children: comptesTries.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final compte = entry.value;
+                    final color = _couleurs[index % _couleurs.length];
+                    final montant = _getMontantTotal(compte);
+                    final part = totalGeneral > 0 ? (montant / totalGeneral) * 100 : 0;
+
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: color.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: color.withOpacity(0.2), width: 1),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 12,
+                            height: 12,
+                            decoration: BoxDecoration(
+                              color: color,
+                              borderRadius: BorderRadius.circular(3),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: color.withOpacity(0.3),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${compte['num_compte']}',
+                            style: TextStyle(
+                              fontSize: isSmallScreen ? 10 : 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '(${part.toStringAsFixed(1)}%)',
+                            style: TextStyle(
+                              fontSize: isSmallScreen ? 9 : 11,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+          
+          const SizedBox(height: 16),
+          
+          // ✅ Camembert
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Colors.white, AppColors.vertPrincipal.withOpacity(0.03)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.vertPrincipal.withOpacity(0.08),
+                  spreadRadius: 2,
+                  blurRadius: 12,
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.vertPrincipal.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(Icons.pie_chart, color: AppColors.vertPrincipal, size: 20),
+                    ),
+                    const SizedBox(width: 10),
                     Text(
-                      'Montants retires par compte',
+                      'Repartition des depenses par compte',
                       style: TextStyle(
                         fontSize: isSmallScreen ? 14 : 16,
                         fontWeight: FontWeight.bold,
                         color: AppColors.textPrimary,
                       ),
                     ),
-                    Text(
-                      'Annee: $_selectedAnnee • Periode: $_selectedPeriode',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
                   ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _buildEchelleGraphique(isSmallScreen, maxEchelle),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: isSmallScreen ? 250 : 350,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: comptesTries.asMap().entries.map((entry) {
-                final index = entry.key;
-                final compte = entry.value;
-                final montant = _getMontantTotal(compte);
-                final hauteur = maxEchelle > 0 ? (montant / maxEchelle) * (isSmallScreen ? 200 : 300) : 0.0;
-                final color = _couleurs[index % _couleurs.length];
-                final hauteurFinale = hauteur > 5 ? hauteur : 5.0;
-
-                return Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: isSmallScreen ? 180 : 220,
+                  child: Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          _formatMontantCourt(montant),
-                          style: TextStyle(
-                            fontSize: isSmallScreen ? 8 : 10,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
+                      Expanded(
+                        flex: 1,
+                        child: _buildPieChart(comptesTries, totalGeneral, isSmallScreen),
                       ),
-                      const SizedBox(height: 4),
-                      Container(
-                        height: hauteurFinale,
-                        width: isSmallScreen ? 20 : 40,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [color, color.withOpacity(0.6)],
-                            begin: Alignment.bottomCenter,
-                            end: Alignment.topCenter,
-                          ),
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(isSmallScreen ? 4 : 8),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: color.withOpacity(0.3),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        compte['num_compte']?.toString() ?? compte['num']?.toString() ?? 'N/A',
-                        style: TextStyle(
-                          fontSize: isSmallScreen ? 8 : 10,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Text(
-                          (compte['nom_compte'] ?? compte['nom'] ?? '').length > 10 
-                              ? '${(compte['nom_compte'] ?? compte['nom'] ?? '').substring(0, 10)}...' 
-                              : (compte['nom_compte'] ?? compte['nom'] ?? ''),
-                          style: TextStyle(
-                            fontSize: isSmallScreen ? 6 : 8,
-                            color: AppColors.textSecondary,
-                          ),
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                      Expanded(
+                        flex: 1,
+                        child: _buildPieLegend(comptesTries, totalGeneral, isSmallScreen),
                       ),
                     ],
                   ),
-                );
-              }).toList(),
+                ),
+              ],
             ),
-          ),
-          const Divider(height: 20),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: comptesTries.asMap().entries.map((entry) {
-              final index = entry.key;
-              final compte = entry.value;
-              final color = _couleurs[index % _couleurs.length];
-
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: color.withOpacity(0.3)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: color,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      compte['num_compte']?.toString() ?? compte['num']?.toString() ?? 'N/A',
-                      style: TextStyle(
-                        fontSize: isSmallScreen ? 9 : 11,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }).toList(),
           ),
         ],
       ),
     );
   }
 
+  // ✅ NOUVELLE ÉCHELLE DU GRAPHIQUE AVEC VALEURS FIXES
   Widget _buildEchelleGraphique(bool isSmallScreen, double maxMontant) {
-    final etapes = 6;
-    final valeurs = List.generate(etapes + 1, (index) {
-      return (maxMontant / etapes) * index;
-    });
+    // ✅ Échelle simplifiée avec des valeurs claires
+    final List<double> valeurs = [0, 200000, 400000, 600000, 800000, 1000000, 1200000];
+    
+    // ✅ Formater les valeurs pour l'échelle
+    List<String> labels = [];
+    for (var valeur in valeurs) {
+      if (valeur >= 1000000) {
+        labels.add('${(valeur / 1000000).toStringAsFixed(1)}M');
+      } else if (valeur >= 1000) {
+        labels.add('${(valeur / 1000).toStringAsFixed(0)}k');
+      } else {
+        labels.add(valeur.toStringAsFixed(0));
+      }
+    }
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           SizedBox(
-            width: isSmallScreen ? 30 : 50,
+            width: isSmallScreen ? 30 : 45,
             child: Text(
-              '0',
+              labels.first,
               style: TextStyle(
                 fontSize: isSmallScreen ? 8 : 10,
                 color: AppColors.textSecondary,
+                fontWeight: FontWeight.w500,
               ),
               textAlign: TextAlign.right,
             ),
@@ -969,27 +928,32 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
                   right: 0,
                   top: 10,
                   child: Container(
-                    height: 1,
-                    color: AppColors.border,
+                    height: 1.5,
+                    color: AppColors.border.withOpacity(0.5),
                   ),
                 ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: valeurs.map((valeur) {
+                  children: valeurs.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final isFirst = index == 0;
+                    final isLast = index == valeurs.length - 1;
+
                     return Expanded(
                       child: Column(
                         children: [
                           Container(
-                            height: 6,
-                            width: 1,
-                            color: AppColors.border,
+                            height: isFirst || isLast ? 8 : 5,
+                            width: 1.5,
+                            color: AppColors.border.withOpacity(isFirst || isLast ? 0.8 : 0.4),
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            _formatMontantCourt(valeur),
+                            labels[index],
                             style: TextStyle(
                               fontSize: isSmallScreen ? 6 : 8,
                               color: AppColors.textSecondary,
+                              fontWeight: isFirst || isLast ? FontWeight.w600 : FontWeight.w400,
                             ),
                             textAlign: TextAlign.center,
                           ),
@@ -1006,139 +970,283 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
     );
   }
 
-  // ============================================================
-  // ANALYSE COMPARATIVE
-  // ============================================================
-  Widget _buildAnalyseComparative(bool isSmallScreen) {
-    final comptesTries = _getComptesTries();
-    final totalGeneral = _comptes.fold(0.0, (sum, c) => sum + _getMontantTotal(c));
+  // ✅ Pie Chart
+  Widget _buildPieChart(List<Map<String, dynamic>> comptes, double totalGeneral, bool isSmallScreen) {
+    return CustomPaint(
+      painter: PieChartPainter(comptes, totalGeneral, _couleurs),
+      size: Size(isSmallScreen ? 120 : 160, isSmallScreen ? 120 : 160),
+    );
+  }
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Colors.white, AppColors.vertPrincipal.withOpacity(0.03)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.vertPrincipal.withOpacity(0.08),
-            spreadRadius: 2,
-            blurRadius: 12,
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+  Widget _buildPieLegend(List<Map<String, dynamic>> comptes, double totalGeneral, bool isSmallScreen) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: comptes.asMap().entries.map((entry) {
+        final index = entry.key;
+        final compte = entry.value;
+        final total = _getMontantTotal(compte);
+        final part = totalGeneral > 0 ? (total / totalGeneral) * 100 : 0;
+        final color = _couleurs[index % _couleurs.length];
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(
             children: [
-              Icon(Icons.compare_arrows, color: AppColors.vertPrincipal, size: 24),
-              const SizedBox(width: 12),
-              Text(
-                'Analyse Comparative des Comptes',
-                style: TextStyle(
-                  fontSize: isSmallScreen ? 14 : 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+              Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(4),
+                  boxShadow: [
+                    BoxShadow(
+                      color: color.withOpacity(0.3),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${compte['num_compte']}',
+                    style: TextStyle(
+                      fontSize: isSmallScreen ? 11 : 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    '${part.toStringAsFixed(1)}%',
+                    style: TextStyle(
+                      fontSize: isSmallScreen ? 9 : 11,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              columnSpacing: isSmallScreen ? 8 : 16,
-              headingRowColor: MaterialStateProperty.resolveWith(
-                (states) => AppColors.vertPrincipal.withOpacity(0.1),
-              ),
-              headingTextStyle: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppColors.vertPrincipal,
-                fontSize: 12,
-              ),
-              columns: const [
-                DataColumn(label: Text('N°', style: TextStyle(fontWeight: FontWeight.bold))),
-                DataColumn(label: Text('Compte', style: TextStyle(fontWeight: FontWeight.bold))),
-                DataColumn(label: Text('Total (Ar)', style: TextStyle(fontWeight: FontWeight.bold))),
-                DataColumn(label: Text('Moyenne (Ar)', style: TextStyle(fontWeight: FontWeight.bold))),
-                DataColumn(label: Text('Part (%)', style: TextStyle(fontWeight: FontWeight.bold))),
-              ],
-              rows: comptesTries.asMap().entries.map((entry) {
-                final index = entry.key;
-                final compte = entry.value;
-                final total = _getMontantTotal(compte);
-                final moyenne = _getMontantMoyen(compte);
-                final part = totalGeneral > 0 ? (total / totalGeneral) * 100 : 0;
-                final numCompte = compte['num_compte']?.toString() ?? compte['num']?.toString() ?? 'N/A';
-                final nomCompte = compte['nom_compte']?.toString() ?? compte['nom']?.toString() ?? 'Sans nom';
+        );
+      }).toList(),
+    );
+  }
 
-                return DataRow(
-                  color: MaterialStateProperty.resolveWith(
-                    (states) => index % 2 == 0 ? Colors.grey.shade50 : Colors.white,
-                  ),
-                  cells: [
-                    DataCell(
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: index == 0 ? AppColors.vertPrincipal.withOpacity(0.1) : Colors.transparent,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          numCompte,
-                          style: TextStyle(
-                            fontWeight: index == 0 ? FontWeight.bold : FontWeight.normal,
-                            color: index == 0 ? AppColors.vertPrincipal : AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    DataCell(
-                      Text(
-                        nomCompte,
-                        style: TextStyle(
-                          fontWeight: index == 0 ? FontWeight.w600 : FontWeight.normal,
-                        ),
-                      ),
-                    ),
-                    DataCell(
-                      Text(
-                        _formatMontant(total),
-                        style: TextStyle(
-                          fontWeight: index == 0 ? FontWeight.bold : FontWeight.normal,
-                          color: index == 0 ? AppColors.vertPrincipal : AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    DataCell(
-                      Text(
-                        _formatMontant(moyenne),
-                      ),
-                    ),
-                    DataCell(
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: index == 0 ? AppColors.vertPrincipal : Colors.grey.shade200,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          '${part.toStringAsFixed(1)}%',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: index == 0 ? Colors.white : AppColors.textPrimary,
-                            fontSize: 11,
-                          ),
-                        ),
+  // ============================================================
+  // PERFORMANCES
+  // ============================================================
+  Widget _buildPerformanceContent(bool isSmallScreen) {
+    // Calcul des indicateurs
+    double totalEngage = 0;
+    double totalLiquide = 0;
+    double totalReste = 0;
+    double totalCreditInitial = 0;
+    int totalOperations = 0;
+
+    for (var compte in _comptes) {
+      final engage = _getMontantTotal(compte);
+      final liquide = _toDouble(compte['credit_consomme']);
+      final creditInitial = _toDouble(compte['credit_initial']);
+      final reste = creditInitial - engage;
+      
+      totalEngage += engage;
+      totalLiquide += liquide;
+      totalReste += reste;
+      totalCreditInitial += creditInitial;
+      totalOperations += 1;
+    }
+
+    final tauxEngagementMoyen = totalCreditInitial > 0 ? (totalEngage / totalCreditInitial) * 100 : 0;
+    final tauxLiquidationMoyen = totalEngage > 0 ? (totalLiquide / totalEngage) * 100 : 0;
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(isSmallScreen ? 12 : 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.blue.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              '📈 Performance des Comptes',
+              style: TextStyle(
+                fontSize: isSmallScreen ? 14 : 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.blue.shade700,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Analyse les taux d\'engagement, liquidation, execution',
+            style: TextStyle(
+              fontSize: isSmallScreen ? 11 : 12,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 16),
+          
+          // 3 Cartes indicateurs
+          Row(
+            children: [
+              _buildIndicateurCard(
+                'Taux d\'engagement',
+                '${tauxEngagementMoyen.toStringAsFixed(1)}%',
+                Icons.trending_up,
+                Colors.blue,
+                isSmallScreen,
+              ),
+              const SizedBox(width: 8),
+              _buildIndicateurCard(
+                'Taux de liquidation',
+                '${tauxLiquidationMoyen.toStringAsFixed(1)}%',
+                Icons.payments,
+                Colors.green,
+                isSmallScreen,
+              ),
+              const SizedBox(width: 8),
+              _buildIndicateurCard(
+                'Reste Total',
+                _formatMontant(totalReste),
+                Icons.account_balance,
+                Colors.orange,
+                isSmallScreen,
+              ),
+            ],
+          ),
+          
+          const SizedBox(height: 16),
+          
+          // Tableau des performances
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Colors.white, AppColors.vertPrincipal.withOpacity(0.03)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.vertPrincipal.withOpacity(0.08),
+                  spreadRadius: 2,
+                  blurRadius: 12,
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.table_chart, color: AppColors.vertPrincipal, size: 22),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Tableau de Performance',
+                      style: TextStyle(
+                        fontSize: isSmallScreen ? 14 : 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ],
-                );
-              }).toList(),
+                ),
+                const SizedBox(height: 12),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: DataTable(
+                    columnSpacing: isSmallScreen ? 8 : 16,
+                    headingRowColor: MaterialStateProperty.resolveWith(
+                      (states) => AppColors.vertPrincipal.withOpacity(0.1),
+                    ),
+                    headingTextStyle: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.vertPrincipal,
+                      fontSize: 12,
+                    ),
+                    columns: const [
+                      DataColumn(label: Text('COMPTE', style: TextStyle(fontWeight: FontWeight.bold))),
+                      DataColumn(label: Text('ENGAGEMENT', style: TextStyle(fontWeight: FontWeight.bold))),
+                      DataColumn(label: Text('LIQUIDATION', style: TextStyle(fontWeight: FontWeight.bold))),
+                      DataColumn(label: Text('RESTE (ANNE)', style: TextStyle(fontWeight: FontWeight.bold))),
+                    ],
+                    rows: _comptes.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final compte = entry.value;
+                      final numCompte = compte['num_compte']?.toString() ?? 'N/A';
+                      final nomCompte = compte['nom_compte']?.toString() ?? 'Sans nom';
+                      final total = _getMontantTotal(compte);
+                      final creditInitial = _toDouble(compte['credit_initial']);
+                      final tauxEngagement = creditInitial > 0 ? (total / creditInitial) * 100 : 0;
+                      final tauxLiquidation = total > 0 ? (_toDouble(compte['credit_consomme']) / total) * 100 : 0;
+                      final reste = creditInitial - total;
+
+                      return DataRow(
+                        color: MaterialStateProperty.resolveWith(
+                          (states) => index % 2 == 0 ? Colors.grey.shade50 : Colors.white,
+                        ),
+                        cells: [
+                          DataCell(
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  numCompte,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                Text(
+                                  nomCompte,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              '${tauxEngagement.toStringAsFixed(1)}%',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: Colors.blue,
+                              ),
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              '${tauxLiquidation.toStringAsFixed(1)}%',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: Colors.green,
+                              ),
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              _formatMontant(reste),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: Colors.orange,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -1147,163 +1255,77 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
   }
 
   // ============================================================
-  // DETAIL DES MONTANTS
+  // CARTE INDICATEUR
   // ============================================================
-  Widget _buildDetailMontants(bool isSmallScreen) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Colors.white, AppColors.vertPrincipal.withOpacity(0.03)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+  Widget _buildIndicateurCard(
+    String title,
+    String value,
+    IconData icon,
+    Color color,
+    bool isSmallScreen,
+  ) {
+    return Expanded(
+      child: Container(
+        padding: EdgeInsets.all(isSmallScreen ? 8 : 12),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Colors.white, color.withOpacity(0.05)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: color.withOpacity(0.2),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: color.withOpacity(0.1),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.vertPrincipal.withOpacity(0.08),
-            spreadRadius: 2,
-            blurRadius: 12,
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.list_alt, color: AppColors.vertPrincipal, size: 24),
-              const SizedBox(width: 12),
-              Text(
-                'Detail des montants par compte',
-                style: TextStyle(
-                  fontSize: isSmallScreen ? 14 : 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ..._comptes.map((compte) {
-            final montantsFiltres = _getMontantsFiltres(compte);
-            final total = _getMontantTotal(compte);
-            final numCompte = compte['num_compte']?.toString() ?? compte['num']?.toString() ?? 'N/A';
-            final nomCompte = compte['nom_compte']?.toString() ?? compte['nom']?.toString() ?? 'Sans nom';
-
-            return Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.white,
-                    AppColors.vertPrincipal.withOpacity(0.03),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.vertPrincipal.withOpacity(0.08),
-                    spreadRadius: 2,
-                    blurRadius: 8,
-                  ),
-                ],
+                color: color.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(6),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppColors.vertPrincipal.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              numCompte,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.vertPrincipal,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            nomCompte,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.vertPrincipal.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          'Total: ${_formatMontant(total)}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.vertPrincipal,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: montantsFiltres.asMap().entries.map((entry) {
-                      final index = entry.key;
-                      final montant = entry.value;
-                      final seuil = 1000.0;
-                      
-                      return Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: montant > seuil ? AppColors.vertPrincipal.withOpacity(0.1) : Colors.white,
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(
-                            color: montant > seuil ? AppColors.vertPrincipal.withOpacity(0.3) : Colors.grey.shade300,
-                          ),
-                        ),
-                        child: Text(
-                          _selectedPeriode == 'Annuel' 
-                              ? _formatMontant(montant)
-                              : '${_mois[index + 1]}: ${_formatMontant(montant)}',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: montant > seuil ? AppColors.vertPrincipal : AppColors.textSecondary,
-                            fontWeight: montant > seuil ? FontWeight.w600 : FontWeight.normal,
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ],
+              child: Icon(
+                icon,
+                color: color,
+                size: isSmallScreen ? 16 : 20,
               ),
-            );
-          }).toList(),
-        ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: isSmallScreen ? 14 : 18,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: isSmallScreen ? 8 : 10,
+                color: AppColors.textSecondary,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
     );
   }
 
   // ============================================================
-  // FOOTER AVEC BOTTOM NAVIGATION BAR (comme dans home_screen)
+  // FOOTER
   // ============================================================
   Widget _buildCustomFooter(BuildContext context, bool isSmallScreen) {
     return Container(
@@ -1356,8 +1378,6 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
                 builder: (context) => const TransactionsScreen(),
               ),
             );
-          } else if (index == 3) {
-            // Deja sur Performance
           }
         },
         items: const [
@@ -1385,4 +1405,57 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> {
       ),
     );
   }
+}
+
+// ============================================================
+// PIE CHART PAINTER
+// ============================================================
+class PieChartPainter extends CustomPainter {
+  final List<Map<String, dynamic>> comptes;
+  final double totalGeneral;
+  final List<Color> couleurs;
+
+  PieChartPainter(this.comptes, this.totalGeneral, this.couleurs);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    double startAngle = -90 * (3.1415926535 / 180);
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 4;
+
+    for (int i = 0; i < comptes.length; i++) {
+      final compte = comptes[i];
+      final total = _getMontantTotal(compte);
+      final part = totalGeneral > 0 ? total / totalGeneral : 0;
+      final sweepAngle = 360 * part * (3.1415926535 / 180);
+      final color = couleurs[i % couleurs.length];
+
+      final paint = Paint()
+        ..color = color
+        ..style = PaintingStyle.fill;
+
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        startAngle,
+        sweepAngle,
+        true,
+        paint,
+      );
+
+      startAngle += sweepAngle;
+    }
+  }
+
+  double _getMontantTotal(Map<String, dynamic> compte) {
+    if (compte.containsKey('montant_total')) {
+      return (compte['montant_total'] ?? 0).toDouble();
+    }
+    if (compte.containsKey('credit_consomme')) {
+      return (compte['credit_consomme'] ?? 0).toDouble();
+    }
+    return 0.0;
+  }
+
+  @override
+  bool shouldRepaint(CustomPainter oldDelegate) => false;
 }

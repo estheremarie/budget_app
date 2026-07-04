@@ -15,6 +15,9 @@ class CompteProvider extends ChangeNotifier {
   Map<String, dynamic>? _creditsAnnules;
   String? _token;
 
+  // ============================================================
+  // GETTERS
+  // ============================================================
   List<Map<String, dynamic>> get comptes => _comptes;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -22,16 +25,38 @@ class CompteProvider extends ChangeNotifier {
   Map<String, dynamic>? get regulations => _regulations;
   Map<String, dynamic>? get creditsAnnules => _creditsAnnules;
 
-  // ============================================================
-  // INITIALISATION
-  // ============================================================
+  // GETTER pour obtenir la liste des comptes formatée (numéro + nom)
+  List<String> get comptesFormatted {
+    return _comptes.map((compte) {
+      final numCompte = compte['num_compte']?.toString() ?? 'N/A';
+      final nomCompte = compte['nom_compte']?.toString() ?? 'Sans nom';
+      return '$numCompte - $nomCompte';
+    }).toList();
+  }
 
-  // Initialiser le provider avec le contexte
-  void init(BuildContext context) {
-    // Récupérer le token depuis AuthProvider
-    final authProvider = context.read<AuthProvider>();
-    _token = authProvider.token;
-    notifyListeners();
+  // GETTER pour obtenir les données d'un compte par son numéro
+  Map<String, dynamic>? getCompteData(String numCompte) {
+    try {
+      final compte = _comptes.firstWhere((c) => c['num_compte'] == numCompte);
+      return {
+        'num_compte': compte['num_compte']?.toString() ?? '',
+        'nom_compte': compte['nom_compte']?.toString() ?? 'Sans nom',
+        'credit_initial': _toDouble(compte['credit_initial']),
+        'credit_actuel': _toDouble(compte['credit_actuel']),
+        'taux': _toDouble(compte['taux_global'] ?? compte['taux']),
+        'credit_consomme': _toDouble(compte['credit_consomme']),
+        'region': compte['region']?.toString() ?? '',
+        'annee': compte['annee']?.toString() ?? '',
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // GETTER pour obtenir le nom d'un compte par son numéro
+  String getNomCompte(String numCompte) {
+    final data = getCompteData(numCompte);
+    return data?['nom_compte'] ?? 'Compte inconnu';
   }
 
   // ============================================================
@@ -59,19 +84,31 @@ class CompteProvider extends ChangeNotifier {
       );
 
       print('📡 Comptes API Status: ${response.statusCode}');
-      print('📡 Comptes API Response: ${response.body}');
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         if (data['success'] == true) {
-          _comptes = List<Map<String, dynamic>>.from(data['data']);
+          // ✅ Convertir les données correctement
+          _comptes = List<Map<String, dynamic>>.from(data['data']).map((compte) {
+            return {
+              ...compte,
+              'id': _toInt(compte['id']),
+              'credit_initial': _toDouble(compte['credit_initial']),
+              'credit_actuel': _toDouble(compte['credit_actuel']),
+              'credit_consomme': _toDouble(compte['credit_consomme']),
+              'taux_global': _toDouble(compte['taux_global']),
+              'credit_annuel_initial': _toDouble(compte['credit_annuel_initial']),
+              'credit_annuel_actuel': _toDouble(compte['credit_annuel_actuel']),
+            };
+          }).toList();
+          print('✅ ${_comptes.length} comptes chargés');
         } else {
           _errorMessage = data['message'] ?? 'Erreur lors du chargement';
         }
       } else if (response.statusCode == 401) {
         _errorMessage = 'Session expirée, veuillez vous reconnecter';
       } else {
-        _errorMessage = 'Erreur ${response.statusCode}: ${response.body}';
+        _errorMessage = 'Erreur ${response.statusCode}';
       }
       
       _isLoading = false;
@@ -290,7 +327,7 @@ class CompteProvider extends ChangeNotifier {
         if (data['success'] == true) {
           _isLoading = false;
           notifyListeners();
-          await loadRegulations(numCompte, annee); // Recharger les régulations
+          await loadRegulations(numCompte, annee);
           return true;
         } else {
           _errorMessage = data['message'] ?? 'Erreur lors de la mise à jour';
@@ -340,7 +377,7 @@ class CompteProvider extends ChangeNotifier {
         if (data['success'] == true) {
           _isLoading = false;
           notifyListeners();
-          await loadComptes(); // Recharger la liste
+          await loadComptes();
           return true;
         } else {
           _errorMessage = data['message'] ?? 'Erreur lors de la modification';
@@ -389,7 +426,7 @@ class CompteProvider extends ChangeNotifier {
         if (data['success'] == true) {
           _isLoading = false;
           notifyListeners();
-          await loadComptes(); // Recharger la liste
+          await loadComptes();
           return true;
         } else {
           _errorMessage = data['message'] ?? 'Erreur lors de la suppression';
@@ -410,21 +447,55 @@ class CompteProvider extends ChangeNotifier {
   }
 
   // ============================================================
-  // MÉTHODES UTILITAIRES
+  // MÉTHODES UTILITAIRES - CORRECTION ICI
   // ============================================================
 
-  // Récupérer le token (public)
+  // ✅ Conversion sécurisée en double
+  double _toDouble(dynamic value) {
+    if (value == null) return 0.0;
+    if (value is double) return value;
+    if (value is int) return value.toDouble();
+    if (value is String) {
+      // Nettoyer la chaîne (remplacer virgule par point)
+      final cleaned = value.replaceAll(',', '.').trim();
+      // Si la chaîne est vide, retourner 0
+      if (cleaned.isEmpty) return 0.0;
+      try {
+        return double.parse(cleaned);
+      } catch (e) {
+        print('⚠️ Erreur de conversion: "$value" -> 0.0');
+        return 0.0;
+      }
+    }
+    return 0.0;
+  }
+
+  // ✅ Conversion sécurisée en int
+  int _toInt(dynamic value) {
+    if (value == null) return 0;
+    if (value is int) return value;
+    if (value is double) return value.toInt();
+    if (value is String) {
+      final cleaned = value.replaceAll(',', '.').trim();
+      if (cleaned.isEmpty) return 0;
+      try {
+        return double.parse(cleaned).toInt();
+      } catch (e) {
+        return 0;
+      }
+    }
+    return 0;
+  }
+
+  // Récupérer le token
   Future<String?> _getToken() async {
-    // Si le token est déjà stocké, le retourner
     if (_token != null && _token!.isNotEmpty) {
       return _token;
     }
-    // Sinon, essayer de le récupérer depuis AuthProvider via le contexte
-    // Note: Cette méthode doit être appelée avec un contexte valide
     return null;
   }
 
-  // Mettre à jour le token (appelé par AuthProvider après login)
+  // Mettre à jour le token
   void setToken(String token) {
     _token = token;
     notifyListeners();
@@ -464,7 +535,7 @@ class CompteProvider extends ChangeNotifier {
   }
 
   // ============================================================
-  // MÉTHODES DE RECHERCHE (avec données locales)
+  // MÉTHODES DE RECHERCHE
   // ============================================================
 
   // Filtrer les comptes par année
@@ -482,23 +553,23 @@ class CompteProvider extends ChangeNotifier {
 
   // Obtenir le crédit total
   double get totalCreditInitial {
-    return _comptes.fold(0.0, (sum, c) => sum + (c['credit_initial'] ?? 0.0));
+    return _comptes.fold(0.0, (sum, c) => sum + _toDouble(c['credit_initial']));
   }
 
   // Obtenir le crédit actuel total
   double get totalCreditActuel {
-    return _comptes.fold(0.0, (sum, c) => sum + (c['credit_actuel'] ?? 0.0));
+    return _comptes.fold(0.0, (sum, c) => sum + _toDouble(c['credit_actuel']));
   }
 
   // Obtenir la consommation totale
   double get totalConsomme {
-    return _comptes.fold(0.0, (sum, c) => sum + (c['credit_consomme'] ?? 0.0));
+    return _comptes.fold(0.0, (sum, c) => sum + _toDouble(c['credit_consomme']));
   }
 
   // Obtenir le taux moyen
   double get tauxMoyen {
     if (_comptes.isEmpty) return 0.0;
-    final total = _comptes.fold(0.0, (sum, c) => sum + (c['taux_global'] ?? 0.0));
+    final total = _comptes.fold(0.0, (sum, c) => sum + _toDouble(c['taux_global']));
     return total / _comptes.length;
   }
 }

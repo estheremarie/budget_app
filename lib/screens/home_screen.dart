@@ -4,10 +4,13 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../providers/auth_provider.dart';
 import '../providers/compte_provider.dart';
+import '../providers/transaction_provider.dart';
+import '../providers/dashboard_provider.dart';
 import '../utils/constants.dart';
 import '../widgets/sidebar.dart';
 import 'comptes_screen.dart';
 import 'transactions_screen.dart';
+import 'performance_analyse_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -24,6 +27,7 @@ class _HomeScreenState extends State<HomeScreen> {
     const DashboardContent(),
     const ComptesScreen(),
     const TransactionsScreen(),
+    const PerformanceAnalyseScreen(),
   ];
 
   void _onSidebarTap(int index) {
@@ -47,7 +51,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+// ============================================================
 // DASHBOARD CONTENT
+// ============================================================
 class DashboardContent extends StatefulWidget {
   const DashboardContent({super.key});
 
@@ -60,6 +66,8 @@ class _DashboardContentState extends State<DashboardContent> {
   String _selectedPeriode = 'Mensuel';
   String _selectedMois = 'Tous les mois';
   String _selectedCompte = 'Tous';
+  bool _showNotifications = false;
+  int _notificationCount = 0;
   
   final List<String> _annees = ['2022', '2023', '2024', '2025'];
   final List<String> _periodes = ['Mensuel', 'Trimestriel', 'Annuel'];
@@ -69,25 +77,64 @@ class _DashboardContentState extends State<DashboardContent> {
   ];
   final List<String> _comptes = ['Tous', '6561 - Frais de soins', '6562 - Transport', '6563 - Restauration'];
 
-  final List<Map<String, dynamic>> _depensesData = [
-    {'mois': 'Juin', 'montant': 45000, 'compte': '6561', 'nom': 'Frais de soins'},
-    {'mois': 'Juil', 'montant': 52000, 'compte': '6562', 'nom': 'Frais de transport'},
-    {'mois': 'Aout', 'montant': 38000, 'compte': '6563', 'nom': 'Frais de restauration'},
-    {'mois': 'Sep', 'montant': 65000, 'compte': '6561', 'nom': 'Frais de soins'},
-    {'mois': 'Oct', 'montant': 48000, 'compte': '6562', 'nom': 'Frais de transport'},
-    {'mois': 'Nov', 'montant': 72000, 'compte': '6561', 'nom': 'Frais de soins'},
-    {'mois': 'Dec', 'montant': 58000, 'compte': '6564', 'nom': 'Frais de formation'},
+  List<Map<String, dynamic>> _transactionsData = [];
+
+  // Liste des notifications
+  final List<Map<String, dynamic>> _notifications = [
+    {'id': 1, 'message': 'Nouvelle demande de transaction en attente', 'type': 'info', 'lu': false, 'date': '2026-07-03 10:30', 'icon': Icons.pending_actions},
+    {'id': 2, 'message': 'Transaction #TRX-001 approuvée', 'type': 'success', 'lu': false, 'date': '2026-07-03 09:15', 'icon': Icons.check_circle},
+    {'id': 3, 'message': 'Transaction #TRX-002 refusée', 'type': 'danger', 'lu': false, 'date': '2026-07-03 08:45', 'icon': Icons.cancel},
+    {'id': 4, 'message': 'Crédit proche de l\'épuisement - Chapitre 32', 'type': 'warning', 'lu': true, 'date': '2026-07-02 14:20', 'icon': Icons.warning},
+    {'id': 5, 'message': 'Nouveau compte créé: 6566', 'type': 'info', 'lu': true, 'date': '2026-07-02 11:00', 'icon': Icons.account_balance},
   ];
 
-  // Variables pour les onglets Analyse & Performance
-  int _analyseTabIndex = 0;
-  final List<String> _analyseTabs = ['Analyse Comparative', 'Performance'];
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadData();
+    });
+  }
+
+  Future<void> _loadData() async {
+    final transactionProvider = context.read<TransactionProvider>();
+    final dashboardProvider = context.read<DashboardProvider>();
+    final compteProvider = context.read<CompteProvider>();
+    
+    await Future.wait([
+      transactionProvider.loadTransactions(),
+      dashboardProvider.loadDashboard(),
+      compteProvider.loadComptes(annee: _selectedAnnee),
+    ]);
+    
+    setState(() {
+      _notificationCount = _notifications.where((n) => n['lu'] == false).length;
+      // Récupérer les transactions pour le graphique
+      _transactionsData = transactionProvider.transactions;
+      if (_transactionsData.isEmpty) {
+        // Données de démonstration
+        _transactionsData = [
+          {'mois': 'Juin', 'montant': 45000, 'compte': '6561', 'nom': 'Frais de soins'},
+          {'mois': 'Juil', 'montant': 52000, 'compte': '6562', 'nom': 'Frais de transport'},
+          {'mois': 'Aout', 'montant': 38000, 'compte': '6563', 'nom': 'Frais de restauration'},
+          {'mois': 'Sep', 'montant': 65000, 'compte': '6561', 'nom': 'Frais de soins'},
+          {'mois': 'Oct', 'montant': 48000, 'compte': '6562', 'nom': 'Frais de transport'},
+          {'mois': 'Nov', 'montant': 72000, 'compte': '6561', 'nom': 'Frais de soins'},
+          {'mois': 'Dec', 'montant': 58000, 'compte': '6564', 'nom': 'Frais de formation'},
+        ];
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
+    final transactionProvider = context.watch<TransactionProvider>();
+    final dashboardProvider = context.watch<DashboardProvider>();
     final user = authProvider.user;
     final isSmallScreen = MediaQuery.of(context).size.width < 600;
+
+    _notificationCount = _notifications.where((n) => n['lu'] == false).length;
 
     return Container(
       color: AppColors.background,
@@ -101,16 +148,15 @@ class _DashboardContentState extends State<DashboardContent> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    _buildWelcomeMessage(user, isSmallScreen),
+                    const SizedBox(height: 16),
                     _buildFilters(isSmallScreen),
                     const SizedBox(height: 16),
-                    _buildStatCards(isSmallScreen),
+                    _buildStatCards(transactionProvider, dashboardProvider, isSmallScreen),
                     const SizedBox(height: 16),
                     _buildChartSection(isSmallScreen),
                     const SizedBox(height: 16),
                     _buildExpenseDetail(isSmallScreen),
-                    const SizedBox(height: 16),
-                    // ✅ SECTION ANALYSE & PERFORMANCE
-                    _buildAnalysePerformanceSection(isSmallScreen),
                     const SizedBox(height: 16),
                   ],
                 ),
@@ -124,354 +170,132 @@ class _DashboardContentState extends State<DashboardContent> {
   }
 
   // ============================================================
-  // SECTION ANALYSE & PERFORMANCE
+  // MESSAGE DE BIENVENUE PERSONNALISÉ
   // ============================================================
-  Widget _buildAnalysePerformanceSection(bool isSmallScreen) {
+  Widget _buildWelcomeMessage(dynamic user, bool isSmallScreen) {
+    String greeting = 'Bonjour';
+    String roleMessage = '';
+
+    final hour = DateTime.now().hour;
+    if (hour < 12) {
+      greeting = '🌅 Bonjour';
+    } else if (hour < 18) {
+      greeting = '☀️ Bon après-midi';
+    } else {
+      greeting = '🌙 Bonsoir';
+    }
+
+    if (user?.role != null) {
+      final role = user!.role.toLowerCase();
+      if (role.contains('admin') || role.contains('administrateur')) {
+        roleMessage = 'Administrateur Régional';
+      } else if (role.contains('chef') && role.contains('baf')) {
+        roleMessage = 'Chef BAF';
+      } else if (role.contains('chef') && role.contains('srb')) {
+        roleMessage = 'Chef SRB';
+      } else if (role.contains('comptable')) {
+        roleMessage = 'Comptable Régionale';
+      } else {
+        roleMessage = user.role;
+      }
+    }
+
     return Container(
       padding: EdgeInsets.all(isSmallScreen ? 12 : 16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            Colors.white,
+            AppColors.vertPrincipal.withOpacity(0.1),
             AppColors.vertPrincipal.withOpacity(0.03),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.vertPrincipal.withOpacity(0.08),
-            spreadRadius: 2,
-            blurRadius: 12,
-          ),
-        ],
+        border: Border.all(
+          color: AppColors.vertPrincipal.withOpacity(0.15),
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          // Titre
-          Row(
-            children: [
-              Icon(Icons.analytics, color: AppColors.vertPrincipal, size: 24),
-              const SizedBox(width: 12),
-              Text(
-                'Analyse & Performance',
-                style: TextStyle(
-                  fontSize: isSmallScreen ? 16 : 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          
-          // ✅ Onglets : Analyse Comparative | Performance
           Container(
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: Colors.grey.shade100,
+              gradient: LinearGradient(
+                colors: [AppColors.vertPrincipal, AppColors.vertSecondaire],
+              ),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Row(
+            child: const Icon(
+              Icons.waving_hand,
+              color: Colors.white,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildTabButton('Analyse Comparative', 0, isSmallScreen),
-                _buildTabButton('Performance', 1, isSmallScreen),
+                Text(
+                  '$greeting, ${user?.fullName ?? 'Utilisateur'}',
+                  style: TextStyle(
+                    fontSize: isSmallScreen ? 14 : 16,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                Text(
+                  '👤 $roleMessage • En ligne',
+                  style: TextStyle(
+                    fontSize: isSmallScreen ? 11 : 12,
+                    color: AppColors.vertPrincipal,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          
-          // Contenu selon l'onglet sélectionné
-          _analyseTabIndex == 0 
-              ? _buildAnalyseComparativeContent(isSmallScreen)
-              : _buildPerformanceContent(isSmallScreen),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.green.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: Colors.green.withOpacity(0.3),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    color: Colors.green,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  'En ligne',
+                  style: TextStyle(
+                    fontSize: isSmallScreen ? 9 : 10,
+                    color: Colors.green,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildTabButton(String title, int index, bool isSmallScreen) {
-    final isSelected = _analyseTabIndex == index;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() {
-            _analyseTabIndex = index;
-          });
-        },
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: isSmallScreen ? 10 : 14),
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.vertPrincipal : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: isSelected ? [
-              BoxShadow(
-                color: AppColors.vertPrincipal.withOpacity(0.3),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ] : [],
-          ),
-          child: Center(
-            child: Text(
-              title,
-              style: TextStyle(
-                color: isSelected ? Colors.white : AppColors.textSecondary,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                fontSize: isSmallScreen ? 12 : 14,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   // ============================================================
-  // CONTENU ANALYSE COMPARATIVE
+  // HEADER AVEC MENU HAMBURGER ET NOTIFICATIONS
   // ============================================================
-  Widget _buildAnalyseComparativeContent(bool isSmallScreen) {
-    // Données de démonstration pour l'analyse comparative
-    final List<Map<String, dynamic>> comptesAnalyse = [
-      {'num_compte': '6561', 'nom_compte': 'Frais de soins medicaux', 'total': 175000, 'moyenne': 14583, 'part': 35.2},
-      {'num_compte': '6562', 'nom_compte': 'Frais de transport', 'total': 130000, 'moyenne': 10833, 'part': 26.1},
-      {'num_compte': '6563', 'nom_compte': 'Frais de restauration', 'total': 0, 'moyenne': 0, 'part': 0.0},
-      {'num_compte': '6564', 'nom_compte': 'Frais de formation', 'total': 30000, 'moyenne': 2500, 'part': 6.0},
-      {'num_compte': '6565', 'nom_compte': "Frais d'infrastructure", 'total': 190000, 'moyenne': 15833, 'part': 38.2},
-    ];
-
-    final totalGeneral = comptesAnalyse.fold(0, (sum, c) => sum + (c['total'] as int));
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Sous-titre
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: AppColors.vertPrincipal.withOpacity(0.08),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(
-            '📊 Analyse Comparative des Comptes',
-            style: TextStyle(
-              fontSize: isSmallScreen ? 13 : 15,
-              fontWeight: FontWeight.w600,
-              color: AppColors.vertPrincipal,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        
-        // Tableau comparatif
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: DataTable(
-            columnSpacing: isSmallScreen ? 8 : 16,
-            headingRowColor: MaterialStateProperty.resolveWith(
-              (states) => AppColors.vertPrincipal.withOpacity(0.1),
-            ),
-            headingTextStyle: const TextStyle(
-              fontWeight: FontWeight.bold,
-              color: AppColors.vertPrincipal,
-              fontSize: 12,
-            ),
-            columns: const [
-              DataColumn(label: Text('N°', style: TextStyle(fontWeight: FontWeight.bold))),
-              DataColumn(label: Text('Compte', style: TextStyle(fontWeight: FontWeight.bold))),
-              DataColumn(label: Text('Total (Ar)', style: TextStyle(fontWeight: FontWeight.bold))),
-              DataColumn(label: Text('Moyenne (Ar)', style: TextStyle(fontWeight: FontWeight.bold))),
-              DataColumn(label: Text('Part (%)', style: TextStyle(fontWeight: FontWeight.bold))),
-            ],
-            rows: comptesAnalyse.asMap().entries.map((entry) {
-              final index = entry.key;
-              final compte = entry.value;
-              // ✅ CORRECTION ICI : ajout de parenthèses et conversion correcte
-              final part = totalGeneral > 0 ? ((compte['total'] as int) / totalGeneral) * 100 : 0.0;
-
-              return DataRow(
-                color: MaterialStateProperty.resolveWith(
-                  (states) => index % 2 == 0 ? Colors.grey.shade50 : Colors.white,
-                ),
-                cells: [
-                  DataCell(
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppColors.vertPrincipal.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        compte['num_compte'] as String,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.vertPrincipal,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  ),
-                  DataCell(Text(compte['nom_compte'] as String)),
-                  DataCell(Text('${(compte['total'] as int).toString()} Ar')),
-                  DataCell(Text('${(compte['moyenne'] as int).toString()} Ar')),
-                  DataCell(
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: index == 0 ? AppColors.vertPrincipal : Colors.grey.shade200,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '${part.toStringAsFixed(1)}%',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: index == 0 ? Colors.white : AppColors.textPrimary,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            }).toList(),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ============================================================
-  // CONTENU PERFORMANCE
-  // ============================================================
-  Widget _buildPerformanceContent(bool isSmallScreen) {
-    // Données de démonstration pour la performance
-    final List<Map<String, dynamic>> performanceData = [
-      {'mois': 'Jan', 'taux': 15, 'couleur': Colors.blue},
-      {'mois': 'Fev', 'taux': 22, 'couleur': Colors.green},
-      {'mois': 'Mar', 'taux': 18, 'couleur': Colors.orange},
-      {'mois': 'Avr', 'taux': 35, 'couleur': Colors.red},
-      {'mois': 'Mai', 'taux': 28, 'couleur': Colors.purple},
-      {'mois': 'Juin', 'taux': 42, 'couleur': Colors.teal},
-      {'mois': 'Juil', 'taux': 30, 'couleur': Colors.indigo},
-      {'mois': 'Aout', 'taux': 25, 'couleur': Colors.cyan},
-      {'mois': 'Sep', 'taux': 38, 'couleur': Colors.pink},
-      {'mois': 'Oct', 'taux': 45, 'couleur': Colors.amber},
-      {'mois': 'Nov', 'taux': 50, 'couleur': Colors.deepOrange},
-      {'mois': 'Dec', 'taux': 55, 'couleur': Colors.brown},
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Sous-titre
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: Colors.blue.withOpacity(0.08),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(
-            '📈 Performance des Comptes',
-            style: TextStyle(
-              fontSize: isSmallScreen ? 13 : 15,
-              fontWeight: FontWeight.w600,
-              color: Colors.blue.shade700,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        
-        // Graphique de performance
-        SizedBox(
-          height: isSmallScreen ? 200 : 250,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: performanceData.map((data) {
-              final hauteur = (data['taux'] as int) / 60 * (isSmallScreen ? 160 : 200);
-              return Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Text(
-                      '${data['taux']}%',
-                      style: TextStyle(
-                        fontSize: isSmallScreen ? 8 : 10,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Container(
-                      height: hauteur > 5 ? hauteur : 5,
-                      width: isSmallScreen ? 16 : 24,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [data['couleur'] as Color, (data['couleur'] as Color).withOpacity(0.5)],
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                        ),
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(isSmallScreen ? 4 : 6),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      data['mois'] as String,
-                      style: TextStyle(
-                        fontSize: isSmallScreen ? 8 : 10,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        const SizedBox(height: 8),
-        
-        // Légende
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: performanceData.take(6).map((data) {
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: (data['couleur'] as Color).withOpacity(0.1),
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: (data['couleur'] as Color).withOpacity(0.3)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: data['couleur'] as Color,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    data['mois'] as String,
-                    style: TextStyle(
-                      fontSize: isSmallScreen ? 9 : 11,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }).toList(),
-        ),
-      ],
-    );
-  }
-
   Widget _buildHeader(BuildContext context, dynamic user, bool isSmallScreen) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -506,7 +330,7 @@ class _DashboardContentState extends State<DashboardContent> {
                     color: AppColors.vertPrincipal.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(Icons.menu, color: AppColors.vertPrincipal, size: 22),
+                  child: Icon(Icons.menu, color: AppColors.vertPrincipal, size: 24),
                 ),
               );
             },
@@ -535,99 +359,75 @@ class _DashboardContentState extends State<DashboardContent> {
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [AppColors.vertPrincipal, AppColors.vertSecondaire],
               ),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(25),
               boxShadow: [
                 BoxShadow(
                   color: AppColors.vertPrincipal.withOpacity(0.3),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
                 ),
               ],
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircleAvatar(
-                  radius: 14,
-                  backgroundColor: Colors.white,
-                  child: Text(
-                    user?.fullName?.isNotEmpty == true 
-                        ? user!.fullName[0].toUpperCase() 
-                        : 'U',
-                    style: TextStyle(
-                      color: AppColors.vertPrincipal,
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      user?.fullName ?? 'Utilisateur',
-                      style: TextStyle(
-                        fontSize: isSmallScreen ? 11 : 13,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: const BoxDecoration(
-                            color: Colors.greenAccent,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'En ligne',
-                          style: TextStyle(
-                            fontSize: isSmallScreen ? 8 : 10,
-                            color: Colors.greenAccent.shade200,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
+            child: CircleAvatar(
+              radius: isSmallScreen ? 20 : 24,
+              backgroundColor: Colors.white.withOpacity(0.2),
+              child: Icon(
+                Icons.person,
+                color: Colors.white,
+                size: isSmallScreen ? 24 : 28,
+              ),
             ),
           ),
           const SizedBox(width: 8),
           Stack(
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.vertPrincipal.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(Icons.notifications_outlined, color: AppColors.vertPrincipal, size: 22),
-              ),
-              Positioned(
-                right: 6,
-                top: 6,
+              GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _showNotifications = !_showNotifications;
+                  });
+                },
                 child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: Colors.red,
-                    shape: BoxShape.circle,
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: _showNotifications 
+                        ? AppColors.vertPrincipal 
+                        : AppColors.vertPrincipal.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    Icons.notifications,
+                    color: _showNotifications 
+                        ? Colors.white 
+                        : AppColors.vertPrincipal,
+                    size: 22,
                   ),
                 ),
               ),
+              if (_notificationCount > 0)
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(
+                      color: Colors.red,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      _notificationCount > 9 ? '9+' : '$_notificationCount',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ],
@@ -635,6 +435,172 @@ class _DashboardContentState extends State<DashboardContent> {
     );
   }
 
+  // ============================================================
+  // STATISTIQUES
+  // ============================================================
+  Widget _buildStatCards(TransactionProvider transactionProvider, DashboardProvider dashboardProvider, bool isSmallScreen) {
+    final totalEngage = transactionProvider.totalEngage > 0 
+        ? transactionProvider.totalEngage 
+        : dashboardProvider.totalEngage;
+    
+    final totalLiquide = transactionProvider.totalLiquide > 0 
+        ? transactionProvider.totalLiquide 
+        : dashboardProvider.totalLiquide;
+    
+    final totalOperations = transactionProvider.totalOperations > 0 
+        ? transactionProvider.totalOperations 
+        : dashboardProvider.totalOperations;
+    
+    final tauxMensuel = transactionProvider.tauxMensuel > 0 
+        ? transactionProvider.tauxMensuel 
+        : dashboardProvider.tauxMensuel;
+
+    final tauxEngagement = totalEngage > 0 ? ((totalEngage / 1500000) * 100) : 0;
+    final tauxLiquidation = totalEngage > 0 ? ((totalLiquide / totalEngage) * 100) : 0;
+
+    return GridView.count(
+      crossAxisCount: isSmallScreen ? 2 : 4,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      childAspectRatio: isSmallScreen ? 1.3 : 1.6,
+      children: [
+        _buildStatCard(
+          "Taux d'engagement",
+          '${tauxEngagement.toStringAsFixed(1)}%',
+          const Color(0xFF0B6E4F),
+          Icons.trending_up,
+          '+${(tauxEngagement * 0.1).toStringAsFixed(1)}%',
+          Colors.green,
+          const Color(0xFFE8F5E9),
+          subtitle: NumberFormat('#,##0', 'fr_FR').format(totalEngage) + ' Ar engagés',
+        ),
+        _buildStatCard(
+          'Taux de liquidation',
+          '${tauxLiquidation.toStringAsFixed(1)}%',
+          const Color(0xFF1565C0),
+          Icons.payments,
+          '+${(tauxLiquidation * 0.08).toStringAsFixed(1)}%',
+          Colors.blue,
+          const Color(0xFFE3F2FD),
+          subtitle: NumberFormat('#,##0', 'fr_FR').format(totalLiquide) + ' Ar liquidés',
+        ),
+        _buildStatCard(
+          'Opérations',
+          '$totalOperations',
+          const Color(0xFFFF8F00),
+          Icons.receipt_long,
+          '+${(totalOperations * 0.05).toStringAsFixed(0)}%',
+          Colors.orange,
+          const Color(0xFFFFF3E0),
+          subtitle: 'Transactions approuvées',
+        ),
+        _buildStatCard(
+          "Taux d'exécution",
+          '${tauxMensuel.toStringAsFixed(1)}%',
+          const Color(0xFF2E7D32),
+          Icons.calculate,
+          '+${(tauxMensuel * 0.03).toStringAsFixed(1)}%',
+          Colors.green,
+          const Color(0xFFE8F5E9),
+          subtitle: 'Mois en cours',
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatCard(
+    String title,
+    String value,
+    Color color,
+    IconData icon,
+    String variation,
+    Color variationColor,
+    Color bgColor, {
+    String? subtitle,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Colors.white, color.withOpacity(0.05)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: color.withOpacity(0.15),
+            spreadRadius: 1,
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [color, color.withOpacity(0.7)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: color.withOpacity(0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Icon(icon, color: Colors.white, size: 20),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Icon(variation.contains('+') ? Icons.arrow_upward : Icons.arrow_downward, size: 12, color: variationColor),
+                    const SizedBox(width: 2),
+                    Text(variation, style: TextStyle(fontSize: 10, color: variationColor, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
+          Text(title, style: TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.w500)),
+          if (subtitle != null)
+            Text(
+              subtitle,
+              style: TextStyle(
+                fontSize: 10,
+                color: AppColors.textSecondary.withOpacity(0.7),
+                fontWeight: FontWeight.w400,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ============================================================
+  // FILTRES
+  // ============================================================
   Widget _buildFilters(bool isSmallScreen) {
     return Container(
       padding: EdgeInsets.all(isSmallScreen ? 12 : 16),
@@ -718,94 +684,24 @@ class _DashboardContentState extends State<DashboardContent> {
     );
   }
 
-  Widget _buildStatCards(bool isSmallScreen) {
-    return GridView.count(
-      crossAxisCount: isSmallScreen ? 2 : 4,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-      childAspectRatio: isSmallScreen ? 1.3 : 1.6,
-      children: [
-        _buildStatCard('Depenses Totales', '458 750 Ar', const Color(0xFF0B6E4F), Icons.trending_up, '+12.5%', Colors.green, const Color(0xFFE8F5E9)),
-        _buildStatCard('Utilisation Budget', '71%', const Color(0xFFFF8F00), Icons.pie_chart, '+8.2%', Colors.orange, const Color(0xFFFFF3E0)),
-        _buildStatCard('Nombre Operations', '1 234', const Color(0xFF1565C0), Icons.receipt_long, '+5.7%', Colors.blue, const Color(0xFFE3F2FD)),
-        _buildStatCard('Moyenne Retraits/Mois', '38 229 Ar', const Color(0xFF2E7D32), Icons.calculate, '+3.4%', Colors.green, const Color(0xFFE8F5E9)),
-      ],
-    );
-  }
-
-  Widget _buildStatCard(String title, String value, Color color, IconData icon, String variation, Color variationColor, Color bgColor) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Colors.white, color.withOpacity(0.05)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: color.withOpacity(0.15),
-            spreadRadius: 1,
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [color, color.withOpacity(0.7)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: color.withOpacity(0.3),
-                      blurRadius: 8,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Icon(icon, color: Colors.white, size: 20),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Icon(variation.contains('+') ? Icons.arrow_upward : Icons.arrow_downward, size: 12, color: variationColor),
-                    const SizedBox(width: 2),
-                    Text(variation, style: TextStyle(fontSize: 10, color: variationColor, fontWeight: FontWeight.w700)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
-          Text(title, style: TextStyle(fontSize: 11, color: AppColors.textSecondary, fontWeight: FontWeight.w500)),
-        ],
-      ),
-    );
-  }
-
+  // ============================================================
+  // GRAPHIQUE - Visualisation des Dépenses
+  // ============================================================
   Widget _buildChartSection(bool isSmallScreen) {
-    final maxMontant = _depensesData.fold(0, (max, d) => d['montant'] > max ? d['montant'] : max) as int;
+    // Utiliser les données réelles des transactions
+    final List<Map<String, dynamic>> chartData = _transactionsData.isNotEmpty 
+        ? _transactionsData 
+        : [
+            {'mois': 'Juin', 'montant': 45000, 'compte': '6561', 'nom': 'Frais de soins'},
+            {'mois': 'Juil', 'montant': 52000, 'compte': '6562', 'nom': 'Frais de transport'},
+            {'mois': 'Aout', 'montant': 38000, 'compte': '6563', 'nom': 'Frais de restauration'},
+            {'mois': 'Sep', 'montant': 65000, 'compte': '6561', 'nom': 'Frais de soins'},
+            {'mois': 'Oct', 'montant': 48000, 'compte': '6562', 'nom': 'Frais de transport'},
+            {'mois': 'Nov', 'montant': 72000, 'compte': '6561', 'nom': 'Frais de soins'},
+            {'mois': 'Dec', 'montant': 58000, 'compte': '6564', 'nom': 'Frais de formation'},
+          ];
+    
+    final maxMontant = chartData.fold(0, (max, d) => (d['montant'] as int) > max ? (d['montant'] as int) : max) as int;
     
     return Container(
       padding: const EdgeInsets.all(16),
@@ -876,7 +772,7 @@ class _DashboardContentState extends State<DashboardContent> {
             height: isSmallScreen ? 200 : 250,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
-              children: _depensesData.asMap().entries.map((entry) {
+              children: chartData.asMap().entries.map((entry) {
                 final index = entry.key;
                 final data = entry.value;
                 final montant = data['montant'] as int;
@@ -938,7 +834,7 @@ class _DashboardContentState extends State<DashboardContent> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        data['mois'],
+                        data['mois'] as String,
                         style: TextStyle(
                           fontSize: isSmallScreen ? 8 : 10,
                           fontWeight: isMax ? FontWeight.bold : FontWeight.normal,
@@ -977,7 +873,23 @@ class _DashboardContentState extends State<DashboardContent> {
     );
   }
 
+  // ============================================================
+  // HISTORIQUE DES TRANSACTIONS
+  // ============================================================
   Widget _buildExpenseDetail(bool isSmallScreen) {
+    // Utiliser les données réelles des transactions
+    final List<Map<String, dynamic>> historyData = _transactionsData.isNotEmpty 
+        ? _transactionsData 
+        : [
+            {'mois': 'Juin', 'montant': 45000, 'compte': '6561', 'nom': 'Frais de soins'},
+            {'mois': 'Juil', 'montant': 52000, 'compte': '6562', 'nom': 'Frais de transport'},
+            {'mois': 'Aout', 'montant': 38000, 'compte': '6563', 'nom': 'Frais de restauration'},
+            {'mois': 'Sep', 'montant': 65000, 'compte': '6561', 'nom': 'Frais de soins'},
+            {'mois': 'Oct', 'montant': 48000, 'compte': '6562', 'nom': 'Frais de transport'},
+            {'mois': 'Nov', 'montant': 72000, 'compte': '6561', 'nom': 'Frais de soins'},
+            {'mois': 'Dec', 'montant': 58000, 'compte': '6564', 'nom': 'Frais de formation'},
+          ];
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -1035,17 +947,18 @@ class _DashboardContentState extends State<DashboardContent> {
                 DataColumn(label: Text('Montant', style: TextStyle(fontWeight: FontWeight.bold))),
                 DataColumn(label: Text('Compte', style: TextStyle(fontWeight: FontWeight.bold))),
               ],
-              rows: _depensesData.asMap().entries.map((entry) {
+              rows: historyData.asMap().entries.map((entry) {
                 final index = entry.key;
                 final data = entry.value;
-                final bool isMax = data['montant'] == _depensesData.fold(0, (max, d) => d['montant'] > max ? d['montant'] : max);
+                final int maxMontant = historyData.fold(0, (max, d) => (d['montant'] as int) > max ? (d['montant'] as int) : max);
+                final bool isMax = data['montant'] == maxMontant;
                 
                 return DataRow(
                   color: MaterialStateProperty.resolveWith(
                     (states) => index % 2 == 0 ? Colors.grey.shade50 : Colors.white,
                   ),
                   cells: [
-                    DataCell(Text(data['mois'], style: TextStyle(fontWeight: isMax ? FontWeight.bold : FontWeight.normal, color: isMax ? AppColors.vertPrincipal : AppColors.textPrimary))),
+                    DataCell(Text(data['mois'] as String, style: TextStyle(fontWeight: isMax ? FontWeight.bold : FontWeight.normal, color: isMax ? AppColors.vertPrincipal : AppColors.textPrimary))),
                     DataCell(Text('2025')),
                     DataCell(
                       Container(
@@ -1055,7 +968,7 @@ class _DashboardContentState extends State<DashboardContent> {
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          '${NumberFormat('#,##0', 'fr_FR').format(data['montant'])} Ar',
+                          '${NumberFormat('#,##0', 'fr_FR').format(data['montant'] as int)} Ar',
                           style: TextStyle(
                             fontWeight: isMax ? FontWeight.bold : FontWeight.w600,
                             color: isMax ? AppColors.vertPrincipal : AppColors.textPrimary,
@@ -1071,7 +984,7 @@ class _DashboardContentState extends State<DashboardContent> {
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
-                          data['compte'] ?? '',
+                          data['compte'] as String ?? '',
                           style: TextStyle(
                             fontSize: 11,
                             color: AppColors.vertPrincipal,
@@ -1090,7 +1003,9 @@ class _DashboardContentState extends State<DashboardContent> {
     );
   }
 
-  // FOOTER AVEC 3 MENUS UNIQUEMENT
+  // ============================================================
+  // FOOTER AVEC 4 MENUS
+  // ============================================================
   Widget _buildCustomFooter(BuildContext context, bool isSmallScreen) {
     return Container(
       decoration: BoxDecoration(
@@ -1133,6 +1048,13 @@ class _DashboardContentState extends State<DashboardContent> {
                 builder: (context) => const TransactionsScreen(),
               ),
             );
+          } else if (index == 3) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const PerformanceAnalyseScreen(),
+              ),
+            );
           }
         },
         items: const [
@@ -1150,6 +1072,11 @@ class _DashboardContentState extends State<DashboardContent> {
             icon: Icon(Icons.swap_horiz_outlined, size: 24),
             activeIcon: Icon(Icons.swap_horiz, size: 24),
             label: 'Transactions',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.analytics_outlined, size: 24),
+            activeIcon: Icon(Icons.analytics, size: 24),
+            label: 'Analyse & Performance',
           ),
         ],
       ),

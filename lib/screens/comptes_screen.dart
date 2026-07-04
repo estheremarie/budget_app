@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import '../providers/compte_provider.dart';
 import '../utils/constants.dart';
 import 'transactions_screen.dart';
-// Import de HomeScreen
 import 'home_screen.dart';
 
 class ComptesScreen extends StatefulWidget {
@@ -23,7 +22,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
   final TextEditingController _nomController = TextEditingController();
   final TextEditingController _creditInitialController = TextEditingController();
   final TextEditingController _creditActuelController = TextEditingController();
-  final TextEditingController _tauxController = TextEditingController();
+  // ✅ SUPPRIMER _tauxController
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   final TextEditingController _editNumController = TextEditingController();
@@ -56,7 +55,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
     _nomController.dispose();
     _creditInitialController.dispose();
     _creditActuelController.dispose();
-    _tauxController.dispose();
+    // ✅ SUPPRIMER _tauxController.dispose();
     _editNumController.dispose();
     _editNomController.dispose();
     _editCreditInitialController.dispose();
@@ -202,11 +201,10 @@ class _ComptesScreenState extends State<ComptesScreen> {
           });
           
           if (index == 0) {
-            // Navigation vers HomeScreen - sans const
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
-                builder: (context) => HomeScreen(), // Supprimer 'const'
+                builder: (context) => HomeScreen(),
               ),
             );
           } else if (index == 1) {
@@ -625,7 +623,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
     _nomController.clear();
     _creditInitialController.clear();
     _creditActuelController.clear();
-    _tauxController.clear();
+    // ✅ SUPPRIMER _tauxController.clear();
 
     showDialog(
       context: context,
@@ -674,8 +672,36 @@ class _ComptesScreenState extends State<ComptesScreen> {
                 _buildFormField(_creditInitialController, 'Credit initial (Ar)', Icons.attach_money, hint: 'ex: 500000', isCurrency: true),
                 const SizedBox(height: 16),
                 _buildFormField(_creditActuelController, 'Credit actuel (Ar)', Icons.money_off, hint: 'ex: 325000', isCurrency: true),
-                const SizedBox(height: 16),
-                _buildFormField(_tauxController, 'Taux de regulation (%)', Icons.percent, hint: 'ex: 35'),
+                // ✅ SUPPRIMER LE CHAMP TAUX DE REGULATION
+                // const SizedBox(height: 16),
+                // _buildFormField(_tauxController, 'Taux de regulation (%)', Icons.percent, hint: 'ex: 35'),
+                const SizedBox(height: 8),
+                // ✅ AJOUTER UNE NOTE INFORMATIVE
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.vertPrincipal.withOpacity(0.05),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: AppColors.vertPrincipal.withOpacity(0.2),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.info_outline, color: AppColors.vertPrincipal, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '💡 Les taux de régulation seront calculés automatiquement.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 24),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
@@ -924,12 +950,13 @@ class _ComptesScreenState extends State<ComptesScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final provider = context.read<CompteProvider>();
+    // ✅ SUPPRIMER 'taux_global' du body
     final success = await provider.createCompte({
       'num_compte': _numController.text,
       'nom_compte': _nomController.text,
       'credit_initial': double.parse(_creditInitialController.text),
       'credit_actuel': double.parse(_creditActuelController.text),
-      'taux_global': double.parse(_tauxController.text),
+      // ✅ SUPPRIMER 'taux_global': double.parse(_tauxController.text),
       'annee': _selectedAnnee,
       'region': 'Haute Matsiatra',
     });

@@ -1,6 +1,9 @@
+// lib/screens/transactions_screen.dart
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../utils/constants.dart';
+import '../providers/compte_provider.dart';
 import '../screens/home_screen.dart';
 import 'comptes_screen.dart';
 
@@ -13,49 +16,78 @@ class TransactionsScreen extends StatefulWidget {
 
 class _TransactionsScreenState extends State<TransactionsScreen> {
   int _currentStep = 0;
-  String _selectedCompte = '6561';
-  final TextEditingController _montantController = TextEditingController();
+  String _selectedCompte = '';
+  final TextEditingController _montantEngagerController = TextEditingController();
+  final TextEditingController _montantLiquiderController = TextEditingController();
   final TextEditingController _confirmationController = TextEditingController();
-
-  final List<String> _comptes = [
-    '6561 - Frais de soins médicaux',
-    '6562 - Frais de transport',
-    '6563 - Frais de restauration',
-    '6564 - Frais de formation',
-    '6565 - Frais d\'infrastructure',
-  ];
 
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   
   int _footerIndex = 2;
 
-  final Map<String, Map<String, dynamic>> _comptesData = {
-    '6561': {'credit_initial': 500000, 'credit_actuel': 325000, 'taux': 35.0},
-    '6562': {'credit_initial': 650000, 'credit_actuel': 520000, 'taux': 20.0},
-    '6563': {'credit_initial': 450000, 'credit_actuel': 450000, 'taux': 0.0},
-    '6564': {'credit_initial': 380000, 'credit_actuel': 350000, 'taux': 8.0},
-    '6565': {'credit_initial': 750000, 'credit_actuel': 560000, 'taux': 25.0},
-  };
+  // Données des comptes (seront remplies dynamiquement)
+  Map<String, Map<String, dynamic>> _comptesData = {};
+  List<String> _compteList = [];
 
-  // ✅ Fonctions de calcul
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadComptes();
+    });
+  }
+
+  Future<void> _loadComptes() async {
+    final provider = context.read<CompteProvider>();
+    await provider.loadComptes(annee: '2025');
+    
+    final comptes = provider.comptes;
+    setState(() {
+      _compteList = comptes.map((compte) {
+        final numCompte = compte['num_compte']?.toString() ?? 'N/A';
+        final nomCompte = compte['nom_compte']?.toString() ?? 'Sans nom';
+        return '$numCompte - $nomCompte';
+      }).toList();
+
+      _comptesData = {};
+      for (var compte in comptes) {
+        final numCompte = compte['num_compte']?.toString() ?? '';
+        _comptesData[numCompte] = {
+          'credit_initial': _toDouble(compte['credit_initial']),
+          'credit_actuel': _toDouble(compte['credit_actuel']),
+          'taux': _toDouble(compte['taux_global'] ?? compte['taux']),
+          'nom_compte': compte['nom_compte']?.toString() ?? 'Sans nom',
+        };
+      }
+
+      if (_compteList.isNotEmpty) {
+        _selectedCompte = _compteList.first.split(' - ')[0];
+      }
+    });
+  }
+
+  double _toDouble(dynamic value) {
+    if (value == null) return 0.0;
+    if (value is double) return value;
+    if (value is int) return value.toDouble();
+    if (value is String) {
+      final cleaned = value.replaceAll(',', '.').trim();
+      return double.tryParse(cleaned) ?? 0.0;
+    }
+    return 0.0;
+  }
+
+  // Fonctions de calcul
   double getMontantEngager() {
-    return double.tryParse(_montantController.text) ?? 0;
+    return double.tryParse(_montantEngagerController.text) ?? 0;
   }
 
   double getMontantLiquider() {
-    return getMontantEngager() * 0.75;
+    return double.tryParse(_montantLiquiderController.text) ?? 0;
   }
 
   double getResteALiquider() {
     return getMontantEngager() - getMontantLiquider();
-  }
-
-  double getNouveauCreditActuel() {
-    final compteData = _comptesData[_selectedCompte];
-    if (compteData != null) {
-      return (compteData['credit_actuel'] ?? 0) - getMontantLiquider();
-    }
-    return 0;
   }
 
   double getTauxEngagement() {
@@ -341,6 +373,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     }
   }
 
+  // ============================================================
+  // ÉTAPE 1 : SÉLECTION DU COMPTE
+  // ============================================================
   Widget _buildCompteStep(bool isSmallScreen) {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -375,7 +410,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
-            value: _selectedCompte,
+            value: _selectedCompte.isNotEmpty ? _selectedCompte : null,
             decoration: InputDecoration(
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -393,48 +428,70 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               filled: true,
               fillColor: Colors.white,
             ),
-            items: _comptes.map((compte) {
+            items: _compteList.map((compte) {
+              final numCompte = compte.split(' - ')[0];
               return DropdownMenuItem(
-                value: compte.split(' - ')[0],
-                child: Text(compte),
+                value: numCompte,
+                child: Text(
+                  compte,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               );
             }).toList(),
             onChanged: (value) {
               setState(() {
                 _selectedCompte = value!;
-                _montantController.clear();
+                _montantEngagerController.clear();
+                _montantLiquiderController.clear();
                 _confirmationController.clear();
               });
             },
+            hint: const Text('Choisir un compte'),
           ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.vertPrincipal.withOpacity(0.05),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: AppColors.vertPrincipal.withOpacity(0.2),
+          // ✅ AFFICHAGE DU NOM DU COMPTE UNIQUEMENT
+          if (_selectedCompte.isNotEmpty && _comptesData.containsKey(_selectedCompte))
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.vertPrincipal.withOpacity(0.05),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: AppColors.vertPrincipal.withOpacity(0.15),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.account_balance, color: AppColors.vertPrincipal, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${_selectedCompte} - ${_comptesData[_selectedCompte]?['nom_compte'] ?? ''}',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.vertPrincipal,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            child: Column(
-              children: [
-                _buildInfoRow('Crédit initial', _formatAmount(_comptesData[_selectedCompte]?['credit_initial'] ?? 0)),
-                _buildInfoRow('Crédit actuel', _formatAmount(_comptesData[_selectedCompte]?['credit_actuel'] ?? 0)),
-                _buildInfoRow('Taux de régulation', '${_comptesData[_selectedCompte]?['taux'] ?? 0}%'),
-              ],
-            ),
-          ),
         ],
       ),
     );
   }
 
+  // ============================================================
+  // ÉTAPE 2 : MONTANTS
+  // ============================================================
   Widget _buildMontantStep(bool isSmallScreen) {
     final montantEngager = getMontantEngager();
     final montantLiquider = getMontantLiquider();
     final resteALiquider = getResteALiquider();
-    final nouveauCredit = getNouveauCreditActuel();
     final tauxEngagement = getTauxEngagement();
     final tauxExecution = getTauxExecution();
     final tauxLiquidation = getTauxLiquidation();
@@ -463,7 +520,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Montant de la transaction',
+            'Montants de la transaction',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
@@ -471,8 +528,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          
+          // ✅ Champ : Montant à engager
           TextField(
-            controller: _montantController,
+            controller: _montantEngagerController,
             keyboardType: TextInputType.number,
             style: const TextStyle(fontSize: 14),
             onChanged: (value) {
@@ -480,7 +539,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             },
             decoration: InputDecoration(
               hintText: 'Entrez le montant à engager',
-              prefixIcon: Icon(Icons.attach_money, color: AppColors.vertPrincipal),
+              prefixIcon: Icon(Icons.trending_up, color: AppColors.vertPrincipal),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(color: AppColors.border),
@@ -496,9 +555,54 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               filled: true,
               fillColor: Colors.white,
+              suffixText: 'Ar',
+              suffixStyle: TextStyle(
+                color: AppColors.vertPrincipal,
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+              ),
             ),
           ),
+          const SizedBox(height: 12),
+          
+          // ✅ Champ : Montant à liquider
+          TextField(
+            controller: _montantLiquiderController,
+            keyboardType: TextInputType.number,
+            style: const TextStyle(fontSize: 14),
+            onChanged: (value) {
+              setState(() {});
+            },
+            decoration: InputDecoration(
+              hintText: 'Entrez le montant à liquider',
+              prefixIcon: Icon(Icons.trending_down, color: AppColors.vertSecondaire),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: AppColors.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: AppColors.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: AppColors.vertPrincipal, width: 2),
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              filled: true,
+              fillColor: Colors.white,
+              suffixText: 'Ar',
+              suffixStyle: TextStyle(
+                color: AppColors.vertPrincipal,
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+              ),
+            ),
+          ),
+          
           const SizedBox(height: 16),
+          
+          // ✅ RÉCAPITULATIF DES MONTANTS
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -508,17 +612,15 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             child: Column(
               children: [
                 _buildRecapRow('Montant à engager', _formatAmount(montantEngager), Colors.blue),
-                const Divider(height: 10),
-                _buildRecapRow('Montant à liquider (75%)', _formatAmount(montantLiquider), Colors.green),
-                const Divider(height: 10),
+                const Divider(height: 8),
+                _buildRecapRow('Montant à liquider', _formatAmount(montantLiquider), Colors.green),
+                const Divider(height: 8),
                 _buildRecapRow('Reste à liquider', _formatAmount(resteALiquider), Colors.orange),
-                const Divider(height: 10),
-                _buildRecapRow('Nouveau crédit actuel', _formatAmount(nouveauCredit), Colors.red),
-                const Divider(height: 10),
-                _buildRecapRow('Taux d\'engagement', '${tauxEngagement.toStringAsFixed(1)}%', Colors.purple),
-                const Divider(height: 10),
-                _buildRecapRow('Taux d\'exécution', '${tauxExecution.toStringAsFixed(1)}%', Colors.teal),
-                const Divider(height: 10),
+                const Divider(height: 8),
+                _buildRecapRow("Taux d'engagement", '${tauxEngagement.toStringAsFixed(1)}%', Colors.purple),
+                const Divider(height: 8),
+                _buildRecapRow("Taux d'exécution", '${tauxExecution.toStringAsFixed(1)}%', Colors.teal),
+                const Divider(height: 8),
                 _buildRecapRow('Taux de liquidation', '${tauxLiquidation.toStringAsFixed(1)}%', Colors.indigo),
               ],
             ),
@@ -528,11 +630,13 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     );
   }
 
+  // ============================================================
+  // ÉTAPE 3 : CONFIRMATION
+  // ============================================================
   Widget _buildConfirmationStep(bool isSmallScreen) {
     final montantEngager = getMontantEngager();
     final montantLiquider = getMontantLiquider();
     final resteALiquider = getResteALiquider();
-    final nouveauCredit = getNouveauCreditActuel();
     final tauxEngagement = getTauxEngagement();
     final tauxExecution = getTauxExecution();
     final tauxLiquidation = getTauxLiquidation();
@@ -569,6 +673,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          
+          // ✅ Code de confirmation
           TextField(
             controller: _confirmationController,
             obscureText: true,
@@ -593,7 +699,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               fillColor: Colors.white,
             ),
           ),
+          
           const SizedBox(height: 16),
+          
+          // ✅ RÉCAPITULATIF COMPLET
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -602,14 +711,20 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             ),
             child: Column(
               children: [
-                _buildRecapRow('Compte', _selectedCompte),
+                _buildRecapRow('Compte', _selectedCompte.isNotEmpty ? '$_selectedCompte - ${_comptesData[_selectedCompte]?['nom_compte'] ?? ''}' : 'Non sélectionné'),
+                const Divider(height: 8),
                 _buildRecapRow('Montant à engager', _formatAmount(montantEngager), Colors.blue),
+                const Divider(height: 8),
                 _buildRecapRow('Montant à liquider', _formatAmount(montantLiquider), Colors.green),
+                const Divider(height: 8),
                 _buildRecapRow('Reste à liquider', _formatAmount(resteALiquider), Colors.orange),
-                _buildRecapRow('Taux d\'engagement', '${tauxEngagement.toStringAsFixed(1)}%', Colors.purple),
-                _buildRecapRow('Taux d\'exécution', '${tauxExecution.toStringAsFixed(1)}%', Colors.teal),
+                const Divider(height: 8),
+                _buildRecapRow("Taux d'engagement", '${tauxEngagement.toStringAsFixed(1)}%', Colors.purple),
+                const Divider(height: 8),
+                _buildRecapRow("Taux d'exécution", '${tauxExecution.toStringAsFixed(1)}%', Colors.teal),
+                const Divider(height: 8),
                 _buildRecapRow('Taux de liquidation', '${tauxLiquidation.toStringAsFixed(1)}%', Colors.indigo),
-                _buildRecapRow('Nouveau crédit', _formatAmount(nouveauCredit), Colors.red),
+                const Divider(height: 8),
                 _buildRecapRow('Date', DateFormat('dd/MM/yyyy').format(DateTime.now())),
               ],
             ),
@@ -672,7 +787,39 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           flex: 2,
           child: ElevatedButton(
             onPressed: () {
+              if (_selectedCompte.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Veuillez sélectionner un compte'),
+                    backgroundColor: Colors.orange,
+                  ),
+                );
+                return;
+              }
               if (_currentStep < 2) {
+                // Vérifier que les montants sont valides avant de passer à l'étape suivante
+                if (_currentStep == 1) {
+                  final montantEngager = getMontantEngager();
+                  final montantLiquider = getMontantLiquider();
+                  if (montantEngager <= 0 || montantLiquider <= 0) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Veuillez entrer des montants valides'),
+                        backgroundColor: Colors.orange,
+                      ),
+                    );
+                    return;
+                  }
+                  if (montantLiquider > montantEngager) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Le montant à liquider ne peut pas dépasser le montant à engager'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                    return;
+                  }
+                }
                 setState(() => _currentStep++);
               } else {
                 _showApprovalDialog();
@@ -695,7 +842,6 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     final montantEngager = getMontantEngager();
     final montantLiquider = getMontantLiquider();
     final resteALiquider = getResteALiquider();
-    final nouveauCredit = getNouveauCreditActuel();
     final tauxEngagement = getTauxEngagement();
     final tauxExecution = getTauxExecution();
     final tauxLiquidation = getTauxLiquidation();
@@ -716,14 +862,13 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildRecapRow('Compte', _selectedCompte),
+            _buildRecapRow('Compte', _selectedCompte.isNotEmpty ? '$_selectedCompte - ${_comptesData[_selectedCompte]?['nom_compte'] ?? ''}' : 'Non sélectionné'),
             _buildRecapRow('Montant à engager', _formatAmount(montantEngager), Colors.blue),
             _buildRecapRow('Montant à liquider', _formatAmount(montantLiquider), Colors.green),
             _buildRecapRow('Reste à liquider', _formatAmount(resteALiquider), Colors.orange),
-            _buildRecapRow('Taux d\'engagement', '${tauxEngagement.toStringAsFixed(1)}%', Colors.purple),
-            _buildRecapRow('Taux d\'exécution', '${tauxExecution.toStringAsFixed(1)}%', Colors.teal),
+            _buildRecapRow("Taux d'engagement", '${tauxEngagement.toStringAsFixed(1)}%', Colors.purple),
+            _buildRecapRow("Taux d'exécution", '${tauxExecution.toStringAsFixed(1)}%', Colors.teal),
             _buildRecapRow('Taux de liquidation', '${tauxLiquidation.toStringAsFixed(1)}%', Colors.indigo),
-            _buildRecapRow('Nouveau crédit', _formatAmount(nouveauCredit), Colors.red),
             _buildRecapRow('Demandeur', 'Utilisateur'),
             _buildRecapRow('Date', DateFormat('dd/MM/yyyy').format(DateTime.now())),
           ],
@@ -745,7 +890,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               );
               setState(() {
                 _currentStep = 0;
-                _montantController.clear();
+                _montantEngagerController.clear();
+                _montantLiquiderController.clear();
                 _confirmationController.clear();
               });
             },

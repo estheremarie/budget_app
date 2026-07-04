@@ -113,7 +113,7 @@ class Sidebar extends StatelessWidget {
                   
                   const SizedBox(height: 16),
                   
-                  // Titre
+                  // Titre en JAUNE/OR
                   Column(
                     children: [
                       Text(
@@ -121,7 +121,7 @@ class Sidebar extends StatelessWidget {
                         style: TextStyle(
                           fontSize: isSmallScreen ? 14 : 18,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: AppColors.orPrincipal,
                           letterSpacing: 2.0,
                           shadows: [
                             const Shadow(
@@ -130,7 +130,7 @@ class Sidebar extends StatelessWidget {
                               offset: Offset(0, 3),
                             ),
                             Shadow(
-                              color: Colors.amber.withOpacity(0.3),
+                              color: AppColors.orPrincipal.withOpacity(0.3),
                               blurRadius: 15,
                               offset: const Offset(0, 0),
                             ),
@@ -143,7 +143,7 @@ class Sidebar extends StatelessWidget {
                         style: TextStyle(
                           fontSize: isSmallScreen ? 14 : 18,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: AppColors.orPrincipal,
                           letterSpacing: 2.0,
                           shadows: [
                             const Shadow(
@@ -152,7 +152,7 @@ class Sidebar extends StatelessWidget {
                               offset: Offset(0, 3),
                             ),
                             Shadow(
-                              color: Colors.amber.withOpacity(0.3),
+                              color: AppColors.orPrincipal.withOpacity(0.3),
                               blurRadius: 15,
                               offset: const Offset(0, 0),
                             ),
@@ -165,7 +165,7 @@ class Sidebar extends StatelessWidget {
                   
                   const SizedBox(height: 8),
                   
-                  // Sous-titre
+                  // Sous-titre en OR
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(
@@ -195,7 +195,7 @@ class Sidebar extends StatelessWidget {
                       ],
                     ),
                     child: Text(
-                      "Systeme d'Execution Budgetaire",
+                      "Système d'Exécution Budgétaire",
                       style: TextStyle(
                         fontSize: isSmallScreen ? 9 : 11,
                         fontWeight: FontWeight.w700,
@@ -215,7 +215,7 @@ class Sidebar extends StatelessWidget {
                   
                   const SizedBox(height: 14),
                   
-                  // Separateur
+                  // Séparateur doré
                   Container(
                     height: 3,
                     width: 80,
@@ -223,9 +223,9 @@ class Sidebar extends StatelessWidget {
                       gradient: LinearGradient(
                         colors: [
                           Colors.transparent,
-                          Colors.white.withOpacity(0.8),
-                          Colors.amber.shade300,
-                          Colors.white.withOpacity(0.8),
+                          AppColors.orPrincipal.withOpacity(0.8),
+                          AppColors.orPrincipal,
+                          AppColors.orPrincipal.withOpacity(0.8),
                           Colors.transparent,
                         ],
                         stops: const [0.0, 0.3, 0.5, 0.7, 1.0],
@@ -236,9 +236,9 @@ class Sidebar extends StatelessWidget {
                   
                   const SizedBox(height: 14),
                   
-                  // Informations utilisateur
+                  // Informations utilisateur - CARTE MODERNE
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
@@ -265,7 +265,7 @@ class Sidebar extends StatelessWidget {
                       children: [
                         CircleAvatar(
                           radius: isSmallScreen ? 20 : 24,
-                          backgroundColor: Colors.amber.shade400,
+                          backgroundColor: AppColors.orPrincipal,
                           child: Text(
                             user?.fullName?.isNotEmpty == true 
                                 ? user!.fullName[0].toUpperCase() 
@@ -355,11 +355,11 @@ class Sidebar extends StatelessWidget {
                                       ),
                                     ),
                                     child: Text(
-                                      user?.role ?? 'Role',
+                                      user?.role ?? 'Rôle',
                                       style: TextStyle(
                                         fontSize: isSmallScreen ? 8 : 10,
-                                        color: Colors.white70,
-                                        fontWeight: FontWeight.w500,
+                                        color: AppColors.orPrincipal,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                   ),
@@ -375,122 +375,163 @@ class Sidebar extends StatelessWidget {
               ),
             ),
             
-            // LISTE DES MENUS
+            // LISTE DES MENUS - SANS FOND BLANC
             Expanded(
-              child: Container(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(30),
-                    topRight: Radius.circular(30),
+              child: ListView(
+                padding: EdgeInsets.symmetric(vertical: isSmallScreen ? 8 : 12, horizontal: 8),
+                children: [
+                  // Menu Tableau de bord
+                  _buildMenuItem(
+                    icon: Icons.dashboard_outlined,
+                    selectedIcon: Icons.dashboard,
+                    title: 'Tableau de bord',
+                    index: 0,
+                    context: context,
+                    isSmallScreen: isSmallScreen,
                   ),
-                ),
-                child: ListView(
-                  padding: EdgeInsets.symmetric(vertical: isSmallScreen ? 4 : 8),
-                  children: [
-                    // Menu Tableau de bord
-                    _buildMenuItem(
-                      icon: Icons.dashboard_outlined,
-                      selectedIcon: Icons.dashboard,
-                      title: 'Tableau de bord',
-                      index: 0,
-                      context: context,
-                      isSmallScreen: isSmallScreen,
+                  // Menu Comptes
+                  _buildMenuItem(
+                    icon: Icons.account_balance_wallet_outlined,
+                    selectedIcon: Icons.account_balance_wallet,
+                    title: 'Comptes',
+                    index: 1,
+                    context: context,
+                    isSmallScreen: isSmallScreen,
+                  ),
+                  // Menu Transactions
+                  _buildMenuItem(
+                    icon: Icons.swap_horiz_outlined,
+                    selectedIcon: Icons.swap_horiz,
+                    title: 'Transactions',
+                    index: 2,
+                    context: context,
+                    isSmallScreen: isSmallScreen,
+                  ),
+                  
+                  // Menu Analyse & Performance
+                  _buildMenuItem(
+                    icon: Icons.analytics_outlined,
+                    selectedIcon: Icons.analytics,
+                    title: 'Analyse & Performance',
+                    index: 3,
+                    context: context,
+                    isSmallScreen: isSmallScreen,
+                  ),
+                  
+                  const SizedBox(height: 16),
+                  
+                  // Diviseur décoratif
+                  Container(
+                    height: 1,
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.transparent,
+                          AppColors.orPrincipal.withOpacity(0.3),
+                          AppColors.orPrincipal.withOpacity(0.5),
+                          AppColors.orPrincipal.withOpacity(0.3),
+                          Colors.transparent,
+                        ],
+                      ),
                     ),
-                    // Menu Comptes
-                    _buildMenuItem(
-                      icon: Icons.account_balance_wallet_outlined,
-                      selectedIcon: Icons.account_balance_wallet,
-                      title: 'Comptes',
-                      index: 1,
-                      context: context,
-                      isSmallScreen: isSmallScreen,
-                    ),
-                    // Menu Transactions
-                    _buildMenuItem(
-                      icon: Icons.swap_horiz_outlined,
-                      selectedIcon: Icons.swap_horiz,
-                      title: 'Transactions',
-                      index: 2,
-                      context: context,
-                      isSmallScreen: isSmallScreen,
-                    ),
-                    // Menu Analyse & Performance SUPPRIME (intégré dans le dashboard)
-                    
-                    const Divider(
-                      color: AppColors.border,
-                      thickness: 1,
-                      indent: 16,
-                      endIndent: 16,
-                    ),
-                    
-                    // BOUTON DECONNEXION
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      child: InkWell(
-                        onTap: () => _showLogoutDialog(context),
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                Colors.red.shade50,
-                                Colors.red.shade100,
-                              ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: Colors.red.shade200,
-                              width: 1,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.red.withOpacity(0.1),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
+                  ),
+                  
+                  const SizedBox(height: 16),
+                  
+                  // BOUTON DECONNEXION - STYLE MODERNE
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    child: InkWell(
+                      onTap: () => _showLogoutDialog(context),
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 18),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              Colors.red.shade50.withOpacity(0.15),
+                              Colors.red.shade100.withOpacity(0.10),
                             ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: Colors.red.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: Colors.red.shade300.withOpacity(0.3),
+                            width: 1.5,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.red.withOpacity(0.05),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    Colors.red.shade400,
+                                    Colors.red.shade600,
+                                  ],
                                 ),
-                                child: const Icon(
-                                  Icons.logout,
-                                  color: Colors.red,
-                                  size: 20,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  'Deconnexion',
-                                  style: TextStyle(
-                                    color: Colors.red.shade700,
-                                    fontSize: isSmallScreen ? 13 : 14,
-                                    fontWeight: FontWeight.w600,
+                                borderRadius: BorderRadius.circular(10),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.red.withOpacity(0.3),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
                                   ),
-                                ),
+                                ],
                               ),
-                              Icon(
-                                Icons.chevron_right,
-                                color: Colors.red.shade300,
+                              child: const Icon(
+                                Icons.logout,
+                                color: Colors.white,
                                 size: 20,
                               ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Text(
+                                'Déconnexion',
+                                style: TextStyle(
+                                  color: Colors.red.shade300,
+                                  fontSize: isSmallScreen ? 14 : 15,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              Icons.arrow_forward_ios,
+                              color: Colors.red.shade300.withOpacity(0.5),
+                              size: 16,
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  
+                  const SizedBox(height: 8),
+                  
+                  // Pied de page - Version
+                  Center(
+                    child: Text(
+                      'v1.0.0 • SRB',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Colors.white.withOpacity(0.3),
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -509,48 +550,81 @@ class Sidebar extends StatelessWidget {
   }) {
     final isSelected = selectedIndex == index;
 
-    return Material(
-      color: isSelected 
-          ? AppColors.vertPrincipal.withOpacity(0.08) 
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
-      child: ListTile(
-        leading: Icon(
-          isSelected ? selectedIcon : icon,
-          color: isSelected 
-              ? AppColors.vertPrincipal 
-              : AppColors.texteSecondaire,
-          size: isSmallScreen ? 20 : 22,
-        ),
-        title: Text(
-          title,
-          style: TextStyle(
-            color: isSelected 
-                ? AppColors.vertPrincipal 
-                : AppColors.texteSecondaire,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-            fontSize: isSmallScreen ? 13 : 14,
-          ),
-        ),
-        trailing: isSelected
-            ? Container(
-                width: 4,
-                height: 24,
-                decoration: BoxDecoration(
-                  color: AppColors.vertPrincipal,
-                  borderRadius: BorderRadius.circular(2),
-                ),
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 2),
+      decoration: BoxDecoration(
+        gradient: isSelected
+            ? LinearGradient(
+                colors: [
+                  AppColors.orPrincipal.withOpacity(0.15),
+                  AppColors.orPrincipal.withOpacity(0.05),
+                ],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
               )
             : null,
-        onTap: () {
-          Navigator.pop(context);
-          onItemTap(index);
-        },
-        shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        border: isSelected
+            ? Border.all(
+                color: AppColors.orPrincipal.withOpacity(0.2),
+                width: 1,
+              )
+            : null,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: () {
+            Navigator.pop(context);
+            onItemTap(index);
+          },
           borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Row(
+              children: [
+                Icon(
+                  isSelected ? selectedIcon : icon,
+                  color: isSelected 
+                      ? AppColors.orPrincipal 
+                      : Colors.white.withOpacity(0.7),
+                  size: isSmallScreen ? 20 : 22,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      color: isSelected 
+                          ? AppColors.orPrincipal 
+                          : Colors.white.withOpacity(0.8),
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      fontSize: isSmallScreen ? 14 : 15,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ),
+                if (isSelected)
+                  Container(
+                    width: 4,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          AppColors.orPrincipal,
+                          AppColors.orPrincipal.withOpacity(0.5),
+                        ],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
-        selected: isSelected,
-        selectedTileColor: AppColors.vertPrincipal.withOpacity(0.08),
       ),
     );
   }
@@ -569,18 +643,23 @@ class Sidebar extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.error.withOpacity(0.1),
+                  gradient: LinearGradient(
+                    colors: [
+                      Colors.red.shade400,
+                      Colors.red.shade600,
+                    ],
+                  ),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
                   Icons.logout,
-                  color: AppColors.error,
+                  color: Colors.white,
                   size: 28,
                 ),
               ),
               const SizedBox(width: 12),
               const Text(
-                'Deconnexion',
+                'Déconnexion',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -590,7 +669,7 @@ class Sidebar extends StatelessWidget {
             ],
           ),
           content: const Text(
-            'Etes-vous sur de vouloir vous deconnecter ?',
+            'Êtes-vous sûr de vouloir vous déconnecter ?',
             style: TextStyle(
               fontSize: 14,
               color: AppColors.texteSecondaire,
@@ -623,14 +702,14 @@ class Sidebar extends StatelessWidget {
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.error,
+                backgroundColor: Colors.red.shade600,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               ),
-              child: const Text('Deconnecter'),
+              child: const Text('Déconnecter'),
             ),
           ],
         );
