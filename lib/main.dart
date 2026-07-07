@@ -1,6 +1,7 @@
 // lib/main.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter/services.dart';  // ✅ AJOUTÉ
 import 'providers/auth_provider.dart';
 import 'providers/compte_provider.dart';
 import 'providers/transaction_provider.dart';
@@ -11,6 +12,18 @@ import 'screens/home_screen.dart';
 import 'screens/reset_password_screen.dart';
 
 void main() {
+  // ✅ PLEIN ÉCRAN SUR ANDROID
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  // ✅ Cacher la barre de statut
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
+  
+  // ✅ Forcer l'orientation portrait
+  SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
+  
   runApp(const MyApp());
 }
 
