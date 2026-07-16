@@ -32,6 +32,22 @@ class DashboardProvider extends ChangeNotifier {
   double get tauxLiquidation => _tauxLiquidation;
   int get totalComptes => _totalComptes;
 
+  // ✅ Méthode pour définir le token
+  void setToken(String token) {
+    _token = token;
+    print('✅ DashboardProvider: Token défini');
+    notifyListeners();
+  }
+
+  // ✅ Méthode pour obtenir le token
+  Future<String?> _getToken() async {
+    if (_token != null && _token!.isNotEmpty) {
+      return _token;
+    }
+    print('⚠️ DashboardProvider: Token manquant');
+    return null;
+  }
+
   Future<void> loadDashboard() async {
     _isLoading = true;
     _errorMessage = null;
@@ -43,19 +59,24 @@ class DashboardProvider extends ChangeNotifier {
         _errorMessage = 'Token d\'authentification manquant';
         _isLoading = false;
         notifyListeners();
+        print('❌ ${_errorMessage}');
         return;
       }
 
+      print('📡 Chargement du dashboard...');
       final response = await http.get(
         Uri.parse('${ApiConfig.dashboardUrl}'),
         headers: ApiConfig.getHeaders(token),
       );
+
+      print('📡 Dashboard API Status: ${response.statusCode}');
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         if (data['success'] == true) {
           _dashboardData = data['data'];
           _extractStats(_dashboardData);
+          print('✅ Dashboard chargé avec succès');
         } else {
           _errorMessage = data['message'] ?? 'Erreur';
         }
@@ -66,6 +87,7 @@ class DashboardProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     } catch (e) {
+      print('❌ Erreur loadDashboard: $e');
       _errorMessage = 'Erreur: $e';
       _isLoading = false;
       notifyListeners();
@@ -97,6 +119,13 @@ class DashboardProvider extends ChangeNotifier {
     if (comptes != null) {
       _totalComptes = _toInt(comptes['total']);
     }
+    
+    print('📊 Dashboard Stats:');
+    print('   Total engagé: $_totalEngage');
+    print('   Total liquidé: $_totalLiquide');
+    print('   Taux engagement: ${(_tauxEngagement * 100).toStringAsFixed(1)}%');
+    print('   Taux exécution: ${(_tauxMensuel * 100).toStringAsFixed(1)}%');
+    print('   Taux liquidation: ${(_tauxLiquidation * 100).toStringAsFixed(1)}%');
   }
 
   double _toDouble(dynamic value) {
@@ -121,14 +150,5 @@ class DashboardProvider extends ChangeNotifier {
       return double.tryParse(cleaned)?.toInt() ?? 0;
     }
     return 0;
-  }
-
-  Future<String?> _getToken() async {
-    return _token;
-  }
-
-  void setToken(String token) {
-    _token = token;
-    notifyListeners();
   }
 }

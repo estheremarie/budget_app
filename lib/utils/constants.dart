@@ -1,16 +1,18 @@
+// lib/utils/constants.dart
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // ✅ Couleurs SRB - Vert
-  static const Color vertPrincipal = Color(0xFF0B6E4F);
-  static const Color vertSecondaire = Color(0xFF1B9C68);
-  static const Color vertClair = Color(0xFF2ECC71);
-  static const Color vertFonce = Color(0xFF065A42);
+  // ✅ Couleurs SRB - Bleu foncé (comme le Sidebar)
+  static const Color bluePrincipal = Color(0xFF0D1B2A);
+  static const Color blueSecondaire = Color(0xFF1B2E4A);
+  static const Color blueMoyen = Color(0xFF1A2A3A);
+  static const Color blueFonce = Color(0xFF0F1E2F);
+  static const Color blueClair = Color(0xFF2A4A6A);
   
   // ✅ Couleurs SRB - Or
-  static const Color orPrincipal = Color.fromARGB(255, 243, 168, 7);
-  static const Color orClair = Color.fromARGB(255, 241, 186, 4);
-  static const Color orFonce = Color.fromARGB(255, 245, 177, 6);
+  static const Color orPrincipal = Color(0xFFD4AF37);
+  static const Color orClair = Color(0xFFF5D77B);
+  static const Color orFonce = Color(0xFFC4942A);
   
   // ✅ Couleurs de base
   static const Color fond = Color(0xFFF5F7FA);
@@ -20,18 +22,24 @@ class AppColors {
   static const Color texteSecondaire = Color(0xFF757575);
   static const Color texteTertiaire = Color(0xFFB0B0B0);
   
+  // ✅ Compatibilité avec l'ancien code (vert remplacé par bleu)
+  static const Color vertPrincipal = bluePrincipal;
+  static const Color vertSecondaire = blueSecondaire;
+  static const Color vertFonce = blueFonce;
+  static const Color vertClair = blueClair;
+  
   // ✅ Gradients
-  static const Color gradientStart = vertPrincipal;
+  static const Color gradientStart = bluePrincipal;
   static const Color gradientEnd = orPrincipal;
   
   // ✅ Compatibilité
-  static const Color primary = vertPrincipal;
-  static const Color primaryLight = vertSecondaire;
-  static const Color primaryDark = vertFonce;
+  static const Color primary = bluePrincipal;
+  static const Color primaryLight = blueClair;
+  static const Color primaryDark = blueFonce;
   static const Color secondary = orPrincipal;
   static const Color secondaryLight = orClair;
   static const Color secondaryDark = orFonce;
-  static const Color gold = orClair;
+  static const Color gold = orPrincipal;
   static const Color background = fond;
   static const Color success = Color(0xFF43A047);
   static const Color error = Color(0xFFE53935);
@@ -58,7 +66,7 @@ class AppTextStyle {
     fontSize: 28,
     fontWeight: FontWeight.w800,
     letterSpacing: 1,
-    color: AppColors.vertPrincipal,
+    color: AppColors.bluePrincipal,
   );
   
   static const TextStyle titleSecondaire = TextStyle(

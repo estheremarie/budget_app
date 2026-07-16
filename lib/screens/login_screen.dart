@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import 'dart:ui';
 import '../providers/auth_provider.dart';
 import '../providers/compte_provider.dart';
+import '../providers/transaction_provider.dart';
+import '../providers/dashboard_provider.dart';
 import '../utils/constants.dart';
 import 'home_screen.dart';
 
@@ -78,6 +80,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
 
     final authProvider = context.read<AuthProvider>();
     final compteProvider = context.read<CompteProvider>();
+    final transactionProvider = context.read<TransactionProvider>();
+    final dashboardProvider = context.read<DashboardProvider>();
     
     final success = await authProvider.login(username, password);
 
@@ -86,8 +90,14 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     });
 
     if (success && mounted) {
+      // ✅ Partager le token avec TOUS les providers
       if (authProvider.token != null && authProvider.token!.isNotEmpty) {
-        compteProvider.setToken(authProvider.token!);
+        final token = authProvider.token!;
+        
+        // Partager le token avec tous les providers
+        compteProvider.setToken(token);
+        transactionProvider.setToken(token);
+        dashboardProvider.setToken(token);
       }
       
       Navigator.pushReplacement(
@@ -265,15 +275,17 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       body: Container(
         width: screenWidth,
         height: screenHeight,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
             colors: [
-              Color(0xFFF5F7FA),
-              Color(0xFFE8ECF1),
-              Color(0xFFE0E5EB),
+              const Color(0xFF0D1B2A),
+              const Color(0xFF1B2E4A),
+              const Color(0xFF1A2A3A),
+              const Color(0xFF0F1E2F),
             ],
+            stops: const [0.0, 0.3, 0.7, 1.0],
           ),
         ),
         child: SafeArea(
@@ -294,65 +306,72 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                     children: [
                       const SizedBox(height: 20),
                       
-                      // ✅ LOGO - STYLE SIMPLE ET MAGNIFIQUE (SANS FORME RONDE)
-                      Container(
-                        width: isSmallScreen ? 120 : 150,
-                        height: isSmallScreen ? 120 : 150,
-                        decoration: BoxDecoration(
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.grey.withOpacity(0.15),
-                              blurRadius: 20,
-                              offset: const Offset(0, 5),
+                      // ✅ LOGO SRB - SIMPLE, SANS FORME RONDE, SANS OMBRE
+                      Column(
+                        children: [
+                          // Logo simple
+                          Container(
+                            width: isSmallScreen ? 100 : 130,
+                            height: isSmallScreen ? 100 : 130,
+                            child: Image.asset(
+                              'assets/images/SRB.jpg',
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Container(
+                                  color: Colors.transparent,
+                                  child: Icon(
+                                    Icons.account_balance,
+                                    size: isSmallScreen ? 60 : 80,
+                                    color: const Color(0xFFD4AF37),
+                                  ),
+                                );
+                              },
                             ),
-                          ],
-                        ),
-                        child: Image.asset(
-                          'assets/images/SRB.jpg',
-                          fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Container(
-                              color: AppColors.vertPrincipal,
-                              child: Icon(
-                                Icons.account_balance,
-                                size: isSmallScreen ? 50 : 65,
-                                color: Colors.white,
-                              ),
-                            );
-                          },
-                        ),
+                          ),
+                          
+                          const SizedBox(height: 16),
+                          
+                          // Titre SRB
+                          Text(
+                            'SERVICE REGIONAL',
+                            style: TextStyle(
+                              fontSize: isSmallScreen ? 16 : 20,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFFD4AF37),
+                              letterSpacing: 2.0,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          Text(
+                            'DU BUDGET',
+                            style: TextStyle(
+                              fontSize: isSmallScreen ? 16 : 20,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFFD4AF37),
+                              letterSpacing: 2.0,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                       ),
                       
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 8),
                       
-                      // TITRE
-                      Text(
-                        _isForgotPassword ? 'RECUPERATION' : 'BUDGET APP',
-                        style: TextStyle(
-                          fontSize: isSmallScreen ? 24 : 32,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.vertPrincipal,
-                          letterSpacing: 2.0,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      
-                      const SizedBox(height: 6),
-                      
+                      // Sous-titre
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                         decoration: BoxDecoration(
-                          color: AppColors.orPrincipal.withOpacity(0.10),
-                          borderRadius: BorderRadius.circular(10),
+                          color: const Color(0xFFD4AF37).withOpacity(0.10),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           _isForgotPassword 
                               ? 'Mot de passe oublie' 
                               : "Systeme d'Execution Budgetaire",
                           style: TextStyle(
-                            fontSize: isSmallScreen ? 12 : 14,
+                            fontSize: isSmallScreen ? 11 : 13,
                             fontWeight: FontWeight.w500,
-                            color: AppColors.orPrincipal,
+                            color: const Color(0xFFF5D77B),
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -364,16 +383,12 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                       Container(
                         padding: EdgeInsets.all(isSmallScreen ? 20 : 28),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: Colors.white.withOpacity(0.95),
                           borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.grey.withOpacity(0.08),
-                              blurRadius: 20,
-                              spreadRadius: 2,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
+                          border: Border.all(
+                            color: const Color(0xFFD4AF37).withOpacity(0.1),
+                            width: 1,
+                          ),
                         ),
                         child: Column(
                           children: [
@@ -448,10 +463,10 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                   padding: const EdgeInsets.all(10),
                                   margin: const EdgeInsets.only(bottom: 14),
                                   decoration: BoxDecoration(
-                                    color: Colors.blue.shade50,
+                                    color: Colors.blue.shade50.withOpacity(0.5),
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                      color: Colors.blue.shade200,
+                                      color: Colors.blue.shade200.withOpacity(0.3),
                                     ),
                                   ),
                                   child: Row(
@@ -484,10 +499,10 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                   padding: const EdgeInsets.all(10),
                                   margin: const EdgeInsets.only(bottom: 14),
                                   decoration: BoxDecoration(
-                                    color: Colors.green.shade50,
+                                    color: Colors.green.shade50.withOpacity(0.5),
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                      color: Colors.green.shade200,
+                                      color: Colors.green.shade200.withOpacity(0.3),
                                     ),
                                   ),
                                   child: Row(
@@ -541,45 +556,51 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Row(
-                                    children: [
-                                      SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: Checkbox(
-                                          value: _rememberMe,
-                                          onChanged: (value) {
-                                            setState(() {
-                                              _rememberMe = value ?? false;
-                                            });
-                                          },
-                                          activeColor: AppColors.vertPrincipal,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(4),
+                                  Flexible(
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: Checkbox(
+                                            value: _rememberMe,
+                                            onChanged: (value) {
+                                              setState(() {
+                                                _rememberMe = value ?? false;
+                                              });
+                                            },
+                                            activeColor: const Color(0xFFD4AF37),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(4),
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      GestureDetector(
-                                        onTap: () {
-                                          setState(() {
-                                            _rememberMe = !_rememberMe;
-                                          });
-                                        },
-                                        child: Text(
-                                          'Se souvenir de moi',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: _rememberMe 
-                                                ? AppColors.vertPrincipal 
-                                                : Colors.grey.shade600,
-                                            fontWeight: _rememberMe 
-                                                ? FontWeight.w600 
-                                                : FontWeight.normal,
+                                        const SizedBox(width: 4),
+                                        Flexible(
+                                          child: GestureDetector(
+                                            onTap: () {
+                                              setState(() {
+                                                _rememberMe = !_rememberMe;
+                                              });
+                                            },
+                                            child: Text(
+                                              'Se souvenir de moi',
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: _rememberMe 
+                                                    ? const Color(0xFFD4AF37) 
+                                                    : Colors.grey.shade600,
+                                                fontWeight: _rememberMe 
+                                                    ? FontWeight.w600 
+                                                    : FontWeight.normal,
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                   TextButton(
                                     onPressed: () {
@@ -601,7 +622,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                       'Mot de passe oublie ?',
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: AppColors.vertPrincipal,
+                                        color: const Color(0xFFD4AF37),
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -623,19 +644,19 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                 style: ElevatedButton.styleFrom(
                                   elevation: 0,
                                   minimumSize: const Size(double.infinity, 48),
-                                  backgroundColor: AppColors.vertPrincipal,
-                                  foregroundColor: Colors.white,
+                                  backgroundColor: const Color(0xFFD4AF37),
+                                  foregroundColor: const Color(0xFF0D1B2A),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12),
                                   ),
-                                  disabledBackgroundColor: AppColors.vertPrincipal.withOpacity(0.5),
+                                  disabledBackgroundColor: const Color(0xFFD4AF37).withOpacity(0.5),
                                 ),
                                 child: _isLoading
                                     ? const SizedBox(
                                         height: 22,
                                         width: 22,
                                         child: CircularProgressIndicator(
-                                          color: Colors.white,
+                                          color: Color(0xFF0D1B2A),
                                           strokeWidth: 2.5,
                                         ),
                                       )
@@ -646,7 +667,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                         style: const TextStyle(
                                           fontSize: 15,
                                           fontWeight: FontWeight.bold,
-                                          color: Colors.white,
+                                          color: Color(0xFF0D1B2A),
                                           letterSpacing: 0.5,
                                         ),
                                       ),
@@ -673,7 +694,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                   children: [
                                     Icon(
                                       Icons.arrow_back,
-                                      color: AppColors.vertPrincipal,
+                                      color: const Color(0xFFD4AF37),
                                       size: 16,
                                     ),
                                     const SizedBox(width: 4),
@@ -681,7 +702,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                       'Retour a la connexion',
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: AppColors.vertPrincipal,
+                                        color: const Color(0xFFD4AF37),
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -737,7 +758,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                         '© 2026 SRB - Tous droits reserves',
                         style: TextStyle(
                           fontSize: 11,
-                          color: Colors.grey.shade400,
+                          color: Colors.white.withOpacity(0.3),
                           letterSpacing: 0.5,
                         ),
                       ),
@@ -782,7 +803,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
         ),
         prefixIcon: Icon(
           icon,
-          color: AppColors.vertPrincipal,
+          color: const Color(0xFFD4AF37),
           size: 20,
         ),
         suffixIcon: suffixIcon,
@@ -797,7 +818,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(
-            color: AppColors.vertPrincipal,
+            color: const Color(0xFFD4AF37),
             width: 2,
           ),
         ),
@@ -829,7 +850,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('🔄 Connexion Google'),
-                backgroundColor: AppColors.vertPrincipal,
+                backgroundColor: Color(0xFFD4AF37),
               ),
             );
           },

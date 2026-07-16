@@ -14,7 +14,9 @@ dependencies:
   http: ^1.2.2
   intl: ^0.19.0
   flutter_spinkit: ^5.2.1
-  shared_preferences: ^2.5.1  # ✅ Alternative à flutter_secure_storage
+  shared_preferences: ^2.5.1
+  # ✅ Supprimer google_fonts (ou le commenter)
+  # google_fonts: ^6.2.1
 
 dev_dependencies:
   flutter_test:
@@ -23,5 +25,25 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  
   assets:
+    - assets/images/
     - assets/images/SRB.jpg
+    - assets/images/SRB-HM.jpg
+
+# ✅ Forcer des versions sans objective_c
+dependency_overrides:
+  path_provider: 2.1.0
+  path_provider_android: 2.1.0
+  path_provider_foundation: 2.1.0
+  path_provider_linux: 2.1.0
+  path_provider_platform_interface: 2.1.0
+  path_provider_windows: 2.1.0
+  shared_preferences: 2.5.1
+  shared_preferences_android: 2.4.1
+  shared_preferences_foundation: 2.5.1
+  shared_preferences_linux: 2.4.1
+  shared_preferences_platform_interface: 2.4.1
+  shared_preferences_web: 2.4.1
+  shared_preferences_windows: 2.4.1
+  objective_c: 9.4.1

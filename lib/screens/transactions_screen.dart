@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../utils/constants.dart';
 import '../providers/compte_provider.dart';
+import '../providers/transaction_provider.dart';
 import '../screens/home_screen.dart';
 import 'comptes_screen.dart';
 
@@ -25,7 +26,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   
   int _footerIndex = 2;
 
-  // Données des comptes (seront remplies dynamiquement)
+  // Données des comptes
   Map<String, Map<String, dynamic>> _comptesData = {};
   List<String> _compteList = [];
 
@@ -39,7 +40,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
   Future<void> _loadComptes() async {
     final provider = context.read<CompteProvider>();
-    await provider.loadComptes(annee: '2025');
+    await provider.loadComptes(annee: '2026');
     
     final comptes = provider.comptes;
     setState(() {
@@ -53,10 +54,13 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       for (var compte in comptes) {
         final numCompte = compte['num_compte']?.toString() ?? '';
         _comptesData[numCompte] = {
+          'id': compte['id'],
           'credit_initial': _toDouble(compte['credit_initial']),
           'credit_actuel': _toDouble(compte['credit_actuel']),
           'taux': _toDouble(compte['taux_global'] ?? compte['taux']),
           'nom_compte': compte['nom_compte']?.toString() ?? 'Sans nom',
+          'region': compte['region']?.toString() ?? '',
+          'annee': compte['annee']?.toString() ?? '2026',
         };
       }
 
@@ -77,7 +81,18 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     return 0.0;
   }
 
-  // Fonctions de calcul
+  int _toInt(dynamic value) {
+    if (value == null) return 0;
+    if (value is int) return value;
+    if (value is double) return value.toInt();
+    if (value is String) {
+      final cleaned = value.replaceAll(',', '.').trim();
+      if (cleaned.isEmpty) return 0;
+      return double.tryParse(cleaned)?.toInt() ?? 0;
+    }
+    return 0;
+  }
+
   double getMontantEngager() {
     return double.tryParse(_montantEngagerController.text) ?? 0;
   }
@@ -115,7 +130,62 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   }
 
   String _formatAmount(double amount) {
-    return NumberFormat('#,##0', 'fr_FR').format(amount) + ' Ar';
+    final formatter = NumberFormat('#,##0', 'fr_FR');
+    return formatter.format(amount) + ' Ar';
+  }
+
+  String _getFormattedDate() {
+    final now = DateTime.now();
+    return '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}';
+  }
+
+  String _getFormattedDateForAPI() {
+    final now = DateTime.now();
+    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _saveTransaction() async {
+    final transactionProvider = context.read<TransactionProvider>();
+    final compteData = _comptesData[_selectedCompte];
+    final compteId = _toInt(compteData?['id']);
+
+    final success = await transactionProvider.createTransaction({
+      'compte_id': compteId,
+      'num_compte': _selectedCompte,
+      'nom_compte': compteData?['nom_compte'] ?? '',
+      'montant_engager': getMontantEngager(),
+      'montant_liquider': getMontantLiquider(),
+      'date_transaction': _getFormattedDateForAPI(),
+      'statut': 'approuve',
+      'admin_id': 'admin',
+      'taux_engagement': getTauxEngagement(),
+      'taux_execution': getTauxExecution(),
+      'taux_liquidation': getTauxLiquidation(),
+    });
+
+    if (success && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('✅ Transaction enregistrée avec succès !'),
+          backgroundColor: AppColors.bluePrincipal,
+          duration: Duration(seconds: 3),
+        ),
+      );
+      setState(() {
+        _currentStep = 0;
+        _montantEngagerController.clear();
+        _montantLiquiderController.clear();
+        _confirmationController.clear();
+      });
+    } else if (!success && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('❌ ${transactionProvider.errorMessage ?? 'Erreur lors de l\'enregistrement'}'),
+          backgroundColor: AppColors.error,
+          duration: Duration(seconds: 3),
+        ),
+      );
+    }
   }
 
   @override
@@ -132,14 +202,14 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             gradient: LinearGradient(
               colors: [
                 Colors.white,
-                AppColors.vertPrincipal.withOpacity(0.05),
+                AppColors.bluePrincipal.withOpacity(0.05),
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             boxShadow: [
               BoxShadow(
-                color: AppColors.vertPrincipal.withOpacity(0.08),
+                color: AppColors.bluePrincipal.withOpacity(0.08),
                 spreadRadius: 2,
                 blurRadius: 8,
               ),
@@ -151,7 +221,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: Icon(Icons.menu, color: AppColors.vertPrincipal, size: 28),
+                    icon: Icon(Icons.menu, color: AppColors.bluePrincipal, size: 28),
                     onPressed: () {
                       _scaffoldKey.currentState?.openDrawer();
                     },
@@ -167,7 +237,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                           style: TextStyle(
                             fontSize: isSmallScreen ? 16 : 18,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.vertPrincipal,
+                            color: AppColors.bluePrincipal,
                           ),
                         ),
                         Text(
@@ -183,12 +253,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppColors.vertPrincipal.withOpacity(0.1),
+                      color: AppColors.bluePrincipal.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Stack(
                       children: [
-                        const Icon(Icons.notifications_outlined, color: AppColors.vertPrincipal, size: 24),
+                        const Icon(Icons.notifications_outlined, color: AppColors.bluePrincipal, size: 24),
                         Positioned(
                           right: 0,
                           top: 0,
@@ -246,7 +316,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       child: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         backgroundColor: Colors.white,
-        selectedItemColor: AppColors.vertPrincipal,
+        selectedItemColor: AppColors.bluePrincipal,
         unselectedItemColor: Colors.grey.shade400,
         selectedLabelStyle: TextStyle(
           fontWeight: FontWeight.w600,
@@ -276,7 +346,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               ),
             );
           } else if (index == 2) {
-            // Ne rien faire (déjà sur Transactions)
+            // Ne rien faire
           }
         },
         items: const [
@@ -310,14 +380,14 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           Expanded(
             child: Container(
               height: 2,
-              color: _currentStep >= 1 ? AppColors.vertPrincipal : AppColors.border,
+              color: _currentStep >= 1 ? AppColors.bluePrincipal : AppColors.border,
             ),
           ),
           _buildStepCircle('2', 'Montant', isSmallScreen, _currentStep >= 1),
           Expanded(
             child: Container(
               height: 2,
-              color: _currentStep >= 2 ? AppColors.vertPrincipal : AppColors.border,
+              color: _currentStep >= 2 ? AppColors.bluePrincipal : AppColors.border,
             ),
           ),
           _buildStepCircle('3', 'Confirmation', isSmallScreen, _currentStep >= 2),
@@ -333,7 +403,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           width: isSmallScreen ? 30 : 36,
           height: isSmallScreen ? 30 : 36,
           decoration: BoxDecoration(
-            color: isActive ? AppColors.vertPrincipal : AppColors.border,
+            color: isActive ? AppColors.bluePrincipal : AppColors.border,
             shape: BoxShape.circle,
           ),
           child: Center(
@@ -352,7 +422,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           label,
           style: TextStyle(
             fontSize: isSmallScreen ? 9 : 11,
-            color: isActive ? AppColors.vertPrincipal : AppColors.textTertiary,
+            color: isActive ? AppColors.bluePrincipal : AppColors.textTertiary,
             fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
           ),
         ),
@@ -360,6 +430,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     );
   }
 
+  // ✅ MÉTHODE _buildStepContent - CORRIGÉE
   Widget _buildStepContent(bool isSmallScreen) {
     switch (_currentStep) {
       case 0:
@@ -383,7 +454,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         gradient: LinearGradient(
           colors: [
             Colors.white,
-            AppColors.vertPrincipal.withOpacity(0.03),
+            AppColors.bluePrincipal.withOpacity(0.03),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -391,7 +462,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: AppColors.vertPrincipal.withOpacity(0.08),
+            color: AppColors.bluePrincipal.withOpacity(0.08),
             spreadRadius: 2,
             blurRadius: 8,
           ),
@@ -422,7 +493,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: AppColors.vertPrincipal, width: 2),
+                borderSide: BorderSide(color: AppColors.bluePrincipal, width: 2),
               ),
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               filled: true,
@@ -451,21 +522,20 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             },
             hint: const Text('Choisir un compte'),
           ),
-          // ✅ AFFICHAGE DU NOM DU COMPTE UNIQUEMENT
           if (_selectedCompte.isNotEmpty && _comptesData.containsKey(_selectedCompte))
             Container(
               margin: const EdgeInsets.only(top: 8),
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: AppColors.vertPrincipal.withOpacity(0.05),
+                color: AppColors.bluePrincipal.withOpacity(0.05),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: AppColors.vertPrincipal.withOpacity(0.15),
+                  color: AppColors.bluePrincipal.withOpacity(0.15),
                 ),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.account_balance, color: AppColors.vertPrincipal, size: 18),
+                  Icon(Icons.account_balance, color: AppColors.bluePrincipal, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -473,7 +543,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.vertPrincipal,
+                        color: AppColors.bluePrincipal,
                       ),
                     ),
                   ),
@@ -502,7 +572,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         gradient: LinearGradient(
           colors: [
             Colors.white,
-            AppColors.vertPrincipal.withOpacity(0.03),
+            AppColors.bluePrincipal.withOpacity(0.03),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -510,7 +580,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: AppColors.vertPrincipal.withOpacity(0.08),
+            color: AppColors.bluePrincipal.withOpacity(0.08),
             spreadRadius: 2,
             blurRadius: 8,
           ),
@@ -529,7 +599,6 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           ),
           const SizedBox(height: 12),
           
-          // ✅ Champ : Montant à engager
           TextField(
             controller: _montantEngagerController,
             keyboardType: TextInputType.number,
@@ -539,7 +608,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             },
             decoration: InputDecoration(
               hintText: 'Entrez le montant à engager',
-              prefixIcon: Icon(Icons.trending_up, color: AppColors.vertPrincipal),
+              prefixIcon: Icon(Icons.trending_up, color: AppColors.bluePrincipal),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(color: AppColors.border),
@@ -550,14 +619,14 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: AppColors.vertPrincipal, width: 2),
+                borderSide: BorderSide(color: AppColors.bluePrincipal, width: 2),
               ),
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               filled: true,
               fillColor: Colors.white,
               suffixText: 'Ar',
               suffixStyle: TextStyle(
-                color: AppColors.vertPrincipal,
+                color: AppColors.bluePrincipal,
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
               ),
@@ -565,7 +634,6 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           ),
           const SizedBox(height: 12),
           
-          // ✅ Champ : Montant à liquider
           TextField(
             controller: _montantLiquiderController,
             keyboardType: TextInputType.number,
@@ -575,7 +643,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             },
             decoration: InputDecoration(
               hintText: 'Entrez le montant à liquider',
-              prefixIcon: Icon(Icons.trending_down, color: AppColors.vertSecondaire),
+              prefixIcon: Icon(Icons.trending_down, color: AppColors.orPrincipal),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(color: AppColors.border),
@@ -586,14 +654,14 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: AppColors.vertPrincipal, width: 2),
+                borderSide: BorderSide(color: AppColors.bluePrincipal, width: 2),
               ),
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               filled: true,
               fillColor: Colors.white,
               suffixText: 'Ar',
               suffixStyle: TextStyle(
-                color: AppColors.vertPrincipal,
+                color: AppColors.bluePrincipal,
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
               ),
@@ -602,11 +670,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           
           const SizedBox(height: 16),
           
-          // ✅ RÉCAPITULATIF DES MONTANTS
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.vertPrincipal.withOpacity(0.05),
+              color: AppColors.bluePrincipal.withOpacity(0.05),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Column(
@@ -647,7 +714,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         gradient: LinearGradient(
           colors: [
             Colors.white,
-            AppColors.vertPrincipal.withOpacity(0.03),
+            AppColors.bluePrincipal.withOpacity(0.03),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -655,7 +722,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: AppColors.vertPrincipal.withOpacity(0.08),
+            color: AppColors.bluePrincipal.withOpacity(0.08),
             spreadRadius: 2,
             blurRadius: 8,
           ),
@@ -674,14 +741,13 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           ),
           const SizedBox(height: 12),
           
-          // ✅ Code de confirmation
           TextField(
             controller: _confirmationController,
             obscureText: true,
             style: const TextStyle(fontSize: 14),
             decoration: InputDecoration(
               hintText: 'Entrez votre code de confirmation',
-              prefixIcon: Icon(Icons.lock_outline, color: AppColors.vertPrincipal),
+              prefixIcon: Icon(Icons.lock_outline, color: AppColors.bluePrincipal),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(color: AppColors.border),
@@ -692,7 +758,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: AppColors.vertPrincipal, width: 2),
+                borderSide: BorderSide(color: AppColors.bluePrincipal, width: 2),
               ),
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               filled: true,
@@ -702,11 +768,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           
           const SizedBox(height: 16),
           
-          // ✅ RÉCAPITULATIF COMPLET
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.vertPrincipal.withOpacity(0.05),
+              color: AppColors.bluePrincipal.withOpacity(0.05),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Column(
@@ -725,23 +790,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 const Divider(height: 8),
                 _buildRecapRow('Taux de liquidation', '${tauxLiquidation.toStringAsFixed(1)}%', Colors.indigo),
                 const Divider(height: 8),
-                _buildRecapRow('Date', DateFormat('dd/MM/yyyy').format(DateTime.now())),
+                _buildRecapRow('Date', _getFormattedDate()),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-          Text(value, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
         ],
       ),
     );
@@ -797,7 +849,6 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 return;
               }
               if (_currentStep < 2) {
-                // Vérifier que les montants sont valides avant de passer à l'étape suivante
                 if (_currentStep == 1) {
                   final montantEngager = getMontantEngager();
                   final montantLiquider = getMontantLiquider();
@@ -826,7 +877,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.vertPrincipal,
+              backgroundColor: AppColors.bluePrincipal,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -853,7 +904,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            Icon(Icons.assignment_turned_in, color: AppColors.vertPrincipal, size: 28),
+            Icon(Icons.assignment_turned_in, color: AppColors.bluePrincipal, size: 28),
             const SizedBox(width: 12),
             const Text('Demande d\'approbation'),
           ],
@@ -870,7 +921,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             _buildRecapRow("Taux d'exécution", '${tauxExecution.toStringAsFixed(1)}%', Colors.teal),
             _buildRecapRow('Taux de liquidation', '${tauxLiquidation.toStringAsFixed(1)}%', Colors.indigo),
             _buildRecapRow('Demandeur', 'Utilisateur'),
-            _buildRecapRow('Date', DateFormat('dd/MM/yyyy').format(DateTime.now())),
+            _buildRecapRow('Date', _getFormattedDate()),
           ],
         ),
         actions: [
@@ -881,22 +932,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           ElevatedButton(
             onPressed: () {
               Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('✅ Transaction approuvée avec succès !'),
-                  backgroundColor: AppColors.vertPrincipal,
-                  duration: Duration(seconds: 3),
-                ),
-              );
-              setState(() {
-                _currentStep = 0;
-                _montantEngagerController.clear();
-                _montantLiquiderController.clear();
-                _confirmationController.clear();
-              });
+              _saveTransaction();
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.vertPrincipal,
+              backgroundColor: AppColors.bluePrincipal,
               foregroundColor: Colors.white,
             ),
             child: const Text('Approuver'),

@@ -32,64 +32,63 @@ class Sidebar extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              AppColors.vertPrincipal,
-              AppColors.vertFonce,
+              const Color(0xFF0D1B2A),
+              const Color(0xFF1B2E4A),
+              const Color(0xFF1A2A3A),
+              const Color(0xFF0F1E2F),
             ],
+            stops: const [0.0, 0.3, 0.7, 1.0],
           ),
         ),
         child: Column(
           children: [
-            // HEADER SIDEBAR AVEC LOGO SRB
+            // HEADER SIDEBAR AVEC LOGO SRB - SIMPLE
             Container(
               padding: EdgeInsets.symmetric(
-                vertical: isSmallScreen ? 16 : 24,
+                vertical: isSmallScreen ? 20 : 28,
                 horizontal: 16,
+              ),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    color: const Color(0xFFD4AF37).withOpacity(0.2),
+                    width: 1,
+                  ),
+                ),
               ),
               child: Column(
                 children: [
-                  // Logo SRB - SANS OMBRE
+                  // ✅ Logo SRB - SIMPLE, SANS FORME RONDE, SANS OMBRE
                   Container(
-                    width: isSmallScreen ? 85 : 110,
-                    height: isSmallScreen ? 85 : 110,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                    ),
-                    child: ClipOval(
-                      child: Image.asset(
-                        'assets/images/SRB.jpg',
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Container(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  AppColors.vertPrincipal,
-                                  AppColors.vertSecondaire,
-                                ],
-                              ),
-                            ),
-                            child: Icon(
-                              Icons.account_balance,
-                              size: isSmallScreen ? 40 : 50,
-                              color: Colors.white,
-                            ),
-                          );
-                        },
-                      ),
+                    width: isSmallScreen ? 80 : 100,
+                    height: isSmallScreen ? 80 : 100,
+                    child: Image.asset(
+                      'assets/images/SRB.jpg',
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: Colors.transparent,
+                          child: Icon(
+                            Icons.account_balance,
+                            size: isSmallScreen ? 50 : 60,
+                            color: const Color(0xFFD4AF37),
+                          ),
+                        );
+                      },
                     ),
                   ),
                   
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   
-                  // Titre
+                  // Titre SRB
                   Column(
                     children: [
                       Text(
                         'SERVICE REGIONAL',
                         style: TextStyle(
-                          fontSize: isSmallScreen ? 14 : 18,
+                          fontSize: isSmallScreen ? 13 : 16,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.orPrincipal,
+                          color: const Color(0xFFD4AF37),
                           letterSpacing: 2.0,
                         ),
                         textAlign: TextAlign.center,
@@ -97,9 +96,9 @@ class Sidebar extends StatelessWidget {
                       Text(
                         'DU BUDGET',
                         style: TextStyle(
-                          fontSize: isSmallScreen ? 14 : 18,
+                          fontSize: isSmallScreen ? 13 : 16,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.orPrincipal,
+                          color: const Color(0xFFD4AF37),
                           letterSpacing: 2.0,
                         ),
                         textAlign: TextAlign.center,
@@ -111,48 +110,30 @@ class Sidebar extends StatelessWidget {
                   
                   // Sous-titre
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Colors.amber.shade200,
-                          Colors.amber.shade400,
-                          Colors.amber.shade600,
-                          Colors.amber.shade400,
-                          Colors.amber.shade200,
-                        ],
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                      ),
-                      borderRadius: BorderRadius.circular(16),
+                      color: const Color(0xFFD4AF37).withOpacity(0.10),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       "Système d'Exécution Budgétaire",
                       style: TextStyle(
-                        fontSize: isSmallScreen ? 9 : 11,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                        letterSpacing: 0.8,
+                        fontSize: isSmallScreen ? 8 : 10,
+                        fontWeight: FontWeight.w500,
+                        color: const Color(0xFFF5D77B),
+                        letterSpacing: 0.5,
                       ),
                       textAlign: TextAlign.center,
                     ),
                   ),
                   
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   
-                  // Séparateur doré
+                  // Séparateur doré simple
                   Container(
-                    height: 2,
-                    width: 60,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Colors.transparent,
-                          AppColors.orPrincipal,
-                          Colors.transparent,
-                        ],
-                      ),
-                    ),
+                    height: 1,
+                    width: 50,
+                    color: const Color(0xFFD4AF37).withOpacity(0.3),
                   ),
                 ],
               ),
@@ -161,7 +142,7 @@ class Sidebar extends StatelessWidget {
             // LISTE DES MENUS
             Expanded(
               child: ListView(
-                padding: EdgeInsets.symmetric(vertical: isSmallScreen ? 8 : 12, horizontal: 8),
+                padding: EdgeInsets.symmetric(vertical: isSmallScreen ? 12 : 16, horizontal: 12),
                 children: [
                   // Menu Tableau de bord
                   _buildMenuItem(
@@ -200,39 +181,42 @@ class Sidebar extends StatelessWidget {
                     isSmallScreen: isSmallScreen,
                   ),
                   
-                  const Divider(
-                    color: Colors.white24,
-                    thickness: 1,
-                    indent: 16,
-                    endIndent: 16,
+                  const SizedBox(height: 16),
+                  
+                  // Divider simple
+                  Container(
+                    height: 1,
+                    margin: const EdgeInsets.symmetric(horizontal: 8),
+                    color: Colors.white.withOpacity(0.08),
                   ),
                   
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                   
                   // ✅ PROFIL UTILISATEUR EN BAS
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.05),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
                       children: [
+                        // Avatar simple
                         CircleAvatar(
                           radius: isSmallScreen ? 18 : 22,
-                          backgroundColor: AppColors.orPrincipal,
+                          backgroundColor: const Color(0xFFD4AF37),
                           child: Text(
                             user?.fullName?.isNotEmpty == true 
                                 ? user!.fullName[0].toUpperCase() 
                                 : user?.username?.substring(0, 1).toUpperCase() ?? 'U',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: const Color(0xFF0D1B2A),
                               fontWeight: FontWeight.bold,
-                              fontSize: isSmallScreen ? 16 : 20,
+                              fontSize: isSmallScreen ? 14 : 18,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -242,10 +226,11 @@ class Sidebar extends StatelessWidget {
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w600,
-                                  fontSize: isSmallScreen ? 13 : 14,
+                                  fontSize: isSmallScreen ? 12 : 14,
                                 ),
                                 overflow: TextOverflow.ellipsis,
                               ),
+                              const SizedBox(height: 2),
                               Row(
                                 children: [
                                   Container(
@@ -269,14 +254,14 @@ class Sidebar extends StatelessWidget {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.1),
+                                      color: const Color(0xFFD4AF37).withOpacity(0.15),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
                                       user?.role ?? 'Rôle',
                                       style: TextStyle(
                                         fontSize: isSmallScreen ? 8 : 9,
-                                        color: AppColors.orPrincipal,
+                                        color: const Color(0xFFF5D77B),
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
@@ -290,21 +275,21 @@ class Sidebar extends StatelessWidget {
                     ),
                   ),
                   
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   
                   // ✅ BOUTON DECONNEXION
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: InkWell(
                       onTap: () => _showLogoutDialog(context),
                       borderRadius: BorderRadius.circular(10),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
                         decoration: BoxDecoration(
-                          color: Colors.red.withOpacity(0.1),
+                          color: Colors.red.withOpacity(0.08),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: Colors.red.withOpacity(0.2),
+                            color: Colors.red.withOpacity(0.15),
                             width: 1,
                           ),
                         ),
@@ -312,7 +297,7 @@ class Sidebar extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.logout,
-                              color: Colors.red.shade400,
+                              color: Colors.red.shade300,
                               size: 20,
                             ),
                             const SizedBox(width: 12),
@@ -320,15 +305,15 @@ class Sidebar extends StatelessWidget {
                               child: Text(
                                 'Déconnexion',
                                 style: TextStyle(
-                                  color: Colors.red.shade400,
-                                  fontSize: isSmallScreen ? 13 : 14,
+                                  color: Colors.red.shade300,
+                                  fontSize: isSmallScreen ? 12 : 14,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
                             Icon(
                               Icons.arrow_forward_ios,
-                              color: Colors.red.shade300.withOpacity(0.5),
+                              color: Colors.red.shade300.withOpacity(0.4),
                               size: 14,
                             ),
                           ],
@@ -337,7 +322,7 @@ class Sidebar extends StatelessWidget {
                     ),
                   ),
                   
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),
@@ -360,21 +345,16 @@ class Sidebar extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 2),
       decoration: BoxDecoration(
-        gradient: isSelected
-            ? LinearGradient(
-                colors: [
-                  AppColors.orPrincipal.withOpacity(0.15),
-                  AppColors.orPrincipal.withOpacity(0.05),
-                ],
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-              )
-            : null,
+        color: isSelected 
+            ? const Color(0xFFD4AF37).withOpacity(0.10)
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         border: isSelected
-            ? Border.all(
-                color: AppColors.orPrincipal.withOpacity(0.2),
-                width: 1,
+            ? Border(
+                left: BorderSide(
+                  color: const Color(0xFFD4AF37),
+                  width: 3,
+                ),
               )
             : null,
       ),
@@ -394,8 +374,8 @@ class Sidebar extends StatelessWidget {
                 Icon(
                   isSelected ? selectedIcon : icon,
                   color: isSelected 
-                      ? AppColors.orPrincipal 
-                      : Colors.white.withOpacity(0.7),
+                      ? const Color(0xFFD4AF37) 
+                      : Colors.white.withOpacity(0.6),
                   size: isSmallScreen ? 20 : 22,
                 ),
                 const SizedBox(width: 14),
@@ -404,11 +384,10 @@ class Sidebar extends StatelessWidget {
                     title,
                     style: TextStyle(
                       color: isSelected 
-                          ? AppColors.orPrincipal 
+                          ? const Color(0xFFD4AF37) 
                           : Colors.white.withOpacity(0.8),
                       fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                       fontSize: isSmallScreen ? 13 : 14,
-                      letterSpacing: 0.3,
                     ),
                   ),
                 ),
@@ -416,10 +395,7 @@ class Sidebar extends StatelessWidget {
                   Container(
                     width: 3,
                     height: 20,
-                    decoration: BoxDecoration(
-                      color: AppColors.orPrincipal,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+                    color: const Color(0xFFD4AF37),
                   ),
               ],
             ),
@@ -438,6 +414,7 @@ class Sidebar extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
+          backgroundColor: const Color(0xFF1A2A3A),
           title: Row(
             children: [
               Icon(
@@ -446,21 +423,21 @@ class Sidebar extends StatelessWidget {
                 size: 28,
               ),
               const SizedBox(width: 12),
-              const Text(
+              Text(
                 'Déconnexion',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textePrincipal,
+                  color: Colors.white,
                 ),
               ),
             ],
           ),
-          content: const Text(
+          content: Text(
             'Êtes-vous sûr de vouloir vous déconnecter ?',
             style: TextStyle(
               fontSize: 14,
-              color: AppColors.texteSecondaire,
+              color: Colors.white.withOpacity(0.7),
             ),
           ),
           actions: [
@@ -469,7 +446,7 @@ class Sidebar extends StatelessWidget {
               child: Text(
                 'Annuler',
                 style: TextStyle(
-                  color: AppColors.texteSecondaire,
+                  color: Colors.white.withOpacity(0.6),
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -490,7 +467,7 @@ class Sidebar extends StatelessWidget {
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red.shade600,
+                backgroundColor: Colors.red.shade700,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),

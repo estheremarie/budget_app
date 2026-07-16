@@ -4,7 +4,8 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../providers/compte_provider.dart';
 import '../utils/constants.dart';
-import 'transactions_screen.dart';
+// ✅ Utiliser un import préfixé
+import 'transactions_screen.dart' as transactions;
 import 'home_screen.dart';
 
 class ComptesScreen extends StatefulWidget {
@@ -15,14 +16,13 @@ class ComptesScreen extends StatefulWidget {
 }
 
 class _ComptesScreenState extends State<ComptesScreen> {
-  String _selectedAnnee = '2025';
-  final List<String> _annees = List.generate(7, (index) => (2020 + index).toString());
+  String _selectedAnnee = '2026';
+  final List<String> _annees = ['2024', '2025', '2026'];
   
   final TextEditingController _numController = TextEditingController();
   final TextEditingController _nomController = TextEditingController();
   final TextEditingController _creditInitialController = TextEditingController();
   final TextEditingController _creditActuelController = TextEditingController();
-  // ✅ SUPPRIMER _tauxController
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   final TextEditingController _editNumController = TextEditingController();
@@ -55,7 +55,6 @@ class _ComptesScreenState extends State<ComptesScreen> {
     _nomController.dispose();
     _creditInitialController.dispose();
     _creditActuelController.dispose();
-    // ✅ SUPPRIMER _tauxController.dispose();
     _editNumController.dispose();
     _editNomController.dispose();
     _editCreditInitialController.dispose();
@@ -170,6 +169,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
     );
   }
 
+  // ✅ SEUL LE FOOTER CHANGE ICI - Utilisation du préfixe
   Widget _buildCustomFooter(bool isSmallScreen) {
     return Container(
       decoration: BoxDecoration(
@@ -204,16 +204,17 @@ class _ComptesScreenState extends State<ComptesScreen> {
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
-                builder: (context) => HomeScreen(),
+                builder: (context) => const HomeScreen(),
               ),
             );
           } else if (index == 1) {
             // Ne rien faire (deja sur Comptes)
           } else if (index == 2) {
+            // ✅ Utiliser le préfixe
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
-                builder: (context) => const TransactionsScreen(),
+                builder: (context) => transactions.TransactionsScreen(),
               ),
             );
           }
@@ -239,6 +240,9 @@ class _ComptesScreenState extends State<ComptesScreen> {
     );
   }
 
+  // ============================================================
+  // LE RESTE DU CODE RESTE IDENTIQUE
+  // ============================================================
   Widget _buildFilters(bool isSmallScreen) {
     final provider = context.watch<CompteProvider>();
     
@@ -623,7 +627,6 @@ class _ComptesScreenState extends State<ComptesScreen> {
     _nomController.clear();
     _creditInitialController.clear();
     _creditActuelController.clear();
-    // ✅ SUPPRIMER _tauxController.clear();
 
     showDialog(
       context: context,
@@ -672,11 +675,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
                 _buildFormField(_creditInitialController, 'Credit initial (Ar)', Icons.attach_money, hint: 'ex: 500000', isCurrency: true),
                 const SizedBox(height: 16),
                 _buildFormField(_creditActuelController, 'Credit actuel (Ar)', Icons.money_off, hint: 'ex: 325000', isCurrency: true),
-                // ✅ SUPPRIMER LE CHAMP TAUX DE REGULATION
-                // const SizedBox(height: 16),
-                // _buildFormField(_tauxController, 'Taux de regulation (%)', Icons.percent, hint: 'ex: 35'),
                 const SizedBox(height: 8),
-                // ✅ AJOUTER UNE NOTE INFORMATIVE
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
@@ -692,7 +691,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '💡 Les taux de régulation seront calculés automatiquement.',
+                          '💡 Les taux de regulation seront calcules automatiquement.',
                           style: TextStyle(
                             fontSize: 12,
                             color: AppColors.textSecondary,
@@ -950,13 +949,11 @@ class _ComptesScreenState extends State<ComptesScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final provider = context.read<CompteProvider>();
-    // ✅ SUPPRIMER 'taux_global' du body
     final success = await provider.createCompte({
       'num_compte': _numController.text,
       'nom_compte': _nomController.text,
       'credit_initial': double.parse(_creditInitialController.text),
       'credit_actuel': double.parse(_creditActuelController.text),
-      // ✅ SUPPRIMER 'taux_global': double.parse(_tauxController.text),
       'annee': _selectedAnnee,
       'region': 'Haute Matsiatra',
     });
