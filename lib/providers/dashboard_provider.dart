@@ -19,11 +19,15 @@ class DashboardProvider extends ChangeNotifier {
   double _tauxLiquidation = 0;
   int _totalComptes = 0;
 
+  // Historique et notifications
+  List<Map<String, dynamic>> _historique = [];
+  List<Map<String, dynamic>> _notifications = [];
+  int _notificationCount = 0;
+
   Map<String, dynamic>? get dashboardData => _dashboardData;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  // Getters pour les statistiques
   double get totalEngage => _totalEngage;
   double get totalLiquide => _totalLiquide;
   int get totalOperations => _totalOperations;
@@ -32,14 +36,16 @@ class DashboardProvider extends ChangeNotifier {
   double get tauxLiquidation => _tauxLiquidation;
   int get totalComptes => _totalComptes;
 
-  // ✅ Méthode pour définir le token
+  List<Map<String, dynamic>> get historique => _historique;
+  List<Map<String, dynamic>> get notifications => _notifications;
+  int get notificationCount => _notificationCount;
+
   void setToken(String token) {
     _token = token;
     print('✅ DashboardProvider: Token défini');
     notifyListeners();
   }
 
-  // ✅ Méthode pour obtenir le token
   Future<String?> _getToken() async {
     if (_token != null && _token!.isNotEmpty) {
       return _token;
@@ -76,7 +82,11 @@ class DashboardProvider extends ChangeNotifier {
         if (data['success'] == true) {
           _dashboardData = data['data'];
           _extractStats(_dashboardData);
+          _extractHistorique(_dashboardData);
+          _extractNotifications(_dashboardData);
           print('✅ Dashboard chargé avec succès');
+          print('📬 ${_notificationCount} notifications non lues');
+          print('📊 ${_historique.length} transactions dans l\'historique');
         } else {
           _errorMessage = data['message'] ?? 'Erreur';
         }
@@ -94,11 +104,9 @@ class DashboardProvider extends ChangeNotifier {
     }
   }
 
-  // Extraire les statistiques du tableau de bord
   void _extractStats(Map<String, dynamic>? data) {
     if (data == null) return;
 
-    // Budget
     final budget = data['budget'] as Map<String, dynamic>?;
     if (budget != null) {
       _totalEngage = _toDouble(budget['total_engage']);
@@ -108,13 +116,11 @@ class DashboardProvider extends ChangeNotifier {
       _tauxLiquidation = _toDouble(budget['taux_liquidation']);
     }
 
-    // Transactions
     final transactions = data['transactions'] as Map<String, dynamic>?;
     if (transactions != null) {
       _totalOperations = _toInt(transactions['total']);
     }
 
-    // Comptes
     final comptes = data['comptes'] as Map<String, dynamic>?;
     if (comptes != null) {
       _totalComptes = _toInt(comptes['total']);
@@ -126,6 +132,103 @@ class DashboardProvider extends ChangeNotifier {
     print('   Taux engagement: ${(_tauxEngagement * 100).toStringAsFixed(1)}%');
     print('   Taux exécution: ${(_tauxMensuel * 100).toStringAsFixed(1)}%');
     print('   Taux liquidation: ${(_tauxLiquidation * 100).toStringAsFixed(1)}%');
+  }
+
+  void _extractHistorique(Map<String, dynamic>? data) {
+    _historique = [];
+    
+    if (data == null) return;
+
+    final historiqueData = data['historique'] as List<dynamic>?;
+    
+    if (historiqueData != null && historiqueData.isNotEmpty) {
+      for (var item in historiqueData) {
+        _historique.add({
+          'id': item['id'],
+          'date': item['date'] ?? 'N/A',
+          'date_complete': item['date_complete'] ?? 'Date inconnue',
+          'montant_liquider': _toDouble(item['montant_liquider']),
+          'num_compte': item['num_compte'] ?? 'N/A',
+          'nom_compte': item['nom_compte'] ?? 'Compte inconnu',
+        });
+      }
+      
+      _historique.sort((a, b) => (b['date'] ?? '').compareTo(a['date'] ?? ''));
+      
+      print('📊 ${_historique.length} transactions dans l\'historique');
+    }
+  }
+
+  // ✅ Extraire les notifications
+  void _extractNotifications(Map<String, dynamic>? data) {
+    _notifications = [];
+    _notificationCount = 0;
+    
+    if (data == null) return;
+
+    final notificationsData = data['notifications'] as List<dynamic>?;
+    if (notificationsData != null) {
+      for (var item in notificationsData) {
+        _notifications.add({
+          'id': item['id'],
+          'message': item['message'] ?? '',
+          'type': item['type'] ?? 'info',
+          'date': item['date'] ?? DateTime.now().toIso8601String(),
+          'lien': item['lien'] ?? '',
+          'details': item['details'],
+          'etat': false
+        });
+      }
+    }
+    
+    // ✅ Récupérer le compteur
+    _notificationCount = _toInt(data['notificationCount']);
+    
+    print('📬 $_notificationCount notifications non lues');
+  }
+
+  // ✅ Marquer une notification comme lue
+  Future<bool> markNotificationAsRead(int id) async {
+    try {
+      final token = await _getToken();
+      if (token == null || token.isEmpty) return false;
+
+      final response = await http.put(
+        Uri.parse('${ApiConfig.baseUrl}/notifications/$id/read'),
+        headers: ApiConfig.getHeaders(token),
+      );
+
+      if (response.statusCode == 200) {
+        await loadDashboard();
+        return true;
+      }
+      return false;
+    } catch (e) {
+      print('❌ Erreur markNotificationAsRead: $e');
+      return false;
+    }
+  }
+
+  // ✅ Marquer toutes les notifications comme lues
+  Future<bool> markAllNotificationsAsRead() async {
+    try {
+      final token = await _getToken();
+      if (token == null || token.isEmpty) return false;
+
+      final response = await http.put(
+        Uri.parse('${ApiConfig.baseUrl}/notifications/read-all'),
+        headers: ApiConfig.getHeaders(token),
+      );
+
+      if (response.statusCode == 200) {
+        await loadDashboard();
+        return true;
+      }
+      return false;
+    } catch (e) {
+      print('❌ Erreur markAllNotificationsAsRead: $e');
+      return false;
+    }
   }
 
   double _toDouble(dynamic value) {

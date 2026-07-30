@@ -9,7 +9,6 @@ import '../utils/constants.dart';
 import '../widgets/sidebar.dart';
 import 'home_screen.dart';
 import 'comptes_screen.dart';
-// ✅ Utiliser un import préfixé pour éviter les conflits
 import 'transactions_screen.dart' as transactions;
 
 class PerformanceAnalyseScreen extends StatefulWidget {
@@ -20,7 +19,7 @@ class PerformanceAnalyseScreen extends StatefulWidget {
 }
 
 class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> with SingleTickerProviderStateMixin {
- // ============================================================
+  // ============================================================
   // VARIABLES DE FILTRES
   // ============================================================
   String _selectedAnnee = '2026';
@@ -33,7 +32,7 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
   late TabController _tabController;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   
-  final List<String> _annees = ['2024', '2025', '2026'];
+  final List<String> _annees = ['2026'];
   final List<String> _periodes = ['Mensuel', 'Trimestriel', 'Annuel'];
   final List<String> _mois = [
     'Tous les mois', 'Janvier', 'Fevrier', 'Mars', 'Avril', 'Mai', 'Juin',
@@ -47,15 +46,15 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
   List<Map<String, dynamic>> _transactions = [];
   
   final List<Color> _couleurs = [
-    const Color(0xFF4285F4),
+    AppColors.orPrincipal,
+    AppColors.bluePrincipal,
     const Color(0xFF34A853),
-    const Color(0xFFFBBC05),
     const Color(0xFFEA4335),
     const Color(0xFF9C27B0),
     const Color(0xFF00BCD4),
     const Color(0xFFFF6D00),
     const Color(0xFFE91E63),
-    const Color(0xFF3F51B5),
+    AppColors.orFonce,
     const Color(0xFF8BC34A),
   ];
 
@@ -95,11 +94,17 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
       final transactionProvider = context.read<TransactionProvider>();
       
       await Future.wait<dynamic>([
-        compteProvider.loadComptes(annee: _selectedAnnee),
+        compteProvider.loadAnalyseComparative(annee: _selectedAnnee),
         transactionProvider.loadTransactions(),
       ]);
       
-      _comptes = compteProvider.comptes;
+      if (compteProvider.analyseComparative.isNotEmpty) {
+        _comptes = compteProvider.analyseComparative;
+        print('✅ ${_comptes.length} comptes chargés depuis l\'analyse comparative');
+      } else {
+        _comptes = compteProvider.comptes;
+      }
+      
       _transactions = transactionProvider.transactions;
 
     } catch (e) {
@@ -118,49 +123,37 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
   void _utiliserDonneesDemo() {
     _comptes = [
       {
-        'num_compte': '6561', 
-        'nom_compte': 'Frais de soins medicaux', 
-        'montants': <double>[1200, 1500, 800, 2000, 1800, 900, 2100, 1600, 1300, 1700, 1400, 1900],
-        'montant_total': 175000,
-        'credit_initial': 500000,
-        'credit_actuel': 325000,
-        'credit_consomme': 175000
+        'num_compte': '', 
+        'nom_compte': '', 
+        'credit_initial': '',
+        'credit_actuel': '' ,
+        'credit_consomme': '',
+        'total_liquide': '',
+        'total_engage': '',
+        'reste_a_liquider': '',
+        'nb_transactions': ''
       },
       {
-        'num_compte': '6562', 
-        'nom_compte': 'Frais de transport', 
-        'montants': <double>[800, 600, 1000, 700, 900, 1100, 500, 1200, 800, 600, 1000, 900],
-        'montant_total': 130000,
-        'credit_initial': 650000,
-        'credit_actuel': 520000,
-        'credit_consomme': 130000
+        'num_compte': '', 
+        'nom_compte': '', 
+        'credit_initial': '',
+        'credit_actuel': '',
+        'credit_consomme': '',
+        'total_liquide': '',
+        'total_engage': '',
+        'reste_a_liquider': '',
+        'nb_transactions': ''
       },
       {
-        'num_compte': '6563', 
-        'nom_compte': 'Frais de restauration', 
-        'montants': <double>[400, 300, 500, 200, 600, 700, 300, 400, 500, 200, 600, 800],
-        'montant_total': 0,
-        'credit_initial': 450000,
-        'credit_actuel': 450000,
-        'credit_consomme': 0
-      },
-      {
-        'num_compte': '6564', 
-        'nom_compte': 'Frais de formation', 
-        'montants': <double>[1500, 1200, 1800, 900, 2000, 1600, 1400, 1700, 1300, 1900, 1500, 1100],
-        'montant_total': 30000,
-        'credit_initial': 380000,
-        'credit_actuel': 350000,
-        'credit_consomme': 30000
-      },
-      {
-        'num_compte': '6565', 
-        'nom_compte': "Frais d'infrastructure", 
-        'montants': <double>[600, 700, 500, 800, 400, 900, 600, 500, 700, 800, 600, 900],
-        'montant_total': 190000,
-        'credit_initial': 750000,
-        'credit_actuel': 560000,
-        'credit_consomme': 190000
+        'num_compte': '', 
+        'nom_compte': '', 
+        'credit_initial': '',
+        'credit_actuel': '',
+        'credit_consomme': '',
+        'total_liquide': '',
+        'total_engage': '',
+        'reste_a_liquider': '',
+        'nb_transactions': ''
       },
     ];
   }
@@ -169,26 +162,23 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
   // METHODES DE CALCUL
   // ============================================================
   double _getMontantTotal(Map<String, dynamic> compte) {
-    if (compte.containsKey('montant_total')) {
-      return (compte['montant_total'] ?? 0).toDouble();
+    if (compte.containsKey('total_engage')) {
+      return (compte['total_engage'] ?? 0).toDouble();
     }
     if (compte.containsKey('credit_consomme')) {
       return (compte['credit_consomme'] ?? 0).toDouble();
     }
-    if (compte.containsKey('montants')) {
-      final montants = compte['montants'] as List<dynamic>;
-      if (montants.isNotEmpty) {
-        return montants.fold(0.0, (sum, e) => sum + (e ?? 0).toDouble());
-      }
+    if (compte.containsKey('montant_total')) {
+      return (compte['montant_total'] ?? 0).toDouble();
     }
     return 0.0;
   }
 
   double _getMontantMoyen(Map<String, dynamic> compte) {
     final total = _getMontantTotal(compte);
-    final montants = compte.containsKey('montants') 
-        ? (compte['montants'] as List<dynamic>).length 
-        : 12;
+    final montants = compte.containsKey('nb_transactions') 
+        ? (compte['nb_transactions'] as int) 
+        : 1;
     return montants > 0 ? total / montants : 0;
   }
 
@@ -199,6 +189,29 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
     if (value is String) {
       final cleaned = value.replaceAll(',', '.').trim();
       return double.tryParse(cleaned) ?? 0.0;
+    }
+    return 0.0;
+  }
+
+  double _getMontantLiquide(Map<String, dynamic> compte) {
+    if (compte.containsKey('total_liquide')) {
+      return (compte['total_liquide'] ?? 0).toDouble();
+    }
+    if (compte.containsKey('credit_consomme')) {
+      return (compte['credit_consomme'] ?? 0).toDouble();
+    }
+    if (compte.containsKey('montant_liquider')) {
+      return (compte['montant_liquider'] ?? 0).toDouble();
+    }
+    return 0.0;
+  }
+
+  double _getResteALiquider(Map<String, dynamic> compte) {
+    if (compte.containsKey('reste_a_liquider')) {
+      return (compte['reste_a_liquider'] ?? 0).toDouble();
+    }
+    if (compte.containsKey('credit_actuel')) {
+      return (compte['credit_actuel'] ?? 0).toDouble();
     }
     return 0.0;
   }
@@ -267,7 +280,6 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
               ),
             );
           } else if (index == 2) {
-            // ✅ Utiliser le préfixe
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
@@ -286,7 +298,7 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
             child: _isLoading
                 ? const Center(
                     child: CircularProgressIndicator(
-                      color: AppColors.vertPrincipal,
+                      color: AppColors.orPrincipal,
                     ),
                   )
                 : TabBarView(
@@ -304,25 +316,18 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
   }
 
   // ============================================================
-  // HEADER
+  // HEADER - MODIFIÉ : BADGE ROUGE SUPPRIMÉ
   // ============================================================
   Widget _buildHeader(BuildContext context, dynamic user, bool isSmallScreen) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            Colors.white,
-            AppColors.vertPrincipal.withOpacity(0.05),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: AppColors.gradientBleuFonce,
         boxShadow: [
           BoxShadow(
-            color: AppColors.vertPrincipal.withOpacity(0.08),
+            color: AppColors.bluePrincipal.withOpacity(0.3),
             spreadRadius: 2,
-            blurRadius: 8,
+            blurRadius: 12,
           ),
         ],
       ),
@@ -337,10 +342,11 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppColors.vertPrincipal.withOpacity(0.1),
+                    color: AppColors.orPrincipal.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.orPrincipal.withOpacity(0.3)),
                   ),
-                  child: Icon(Icons.menu, color: AppColors.vertPrincipal, size: 22),
+                  child: Icon(Icons.menu, color: AppColors.orPrincipal, size: 24),
                 ),
               );
             },
@@ -353,16 +359,16 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
                 Text(
                   'Analyse & Performance',
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 22,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.vertPrincipal,
+                    color: AppColors.orClair,
                   ),
                 ),
                 Text(
                   'Suivi des performances des comptes',
                   style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
+                    fontSize: 15,
+                    color: Colors.white70,
                   ),
                 ),
               ],
@@ -371,31 +377,23 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [AppColors.vertPrincipal, AppColors.vertSecondaire],
-              ),
+              gradient: AppColors.gradientOr,
               borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.vertPrincipal.withOpacity(0.3),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              boxShadow: [AppColors.shadowOr],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 CircleAvatar(
-                  radius: 14,
-                  backgroundColor: Colors.white,
+                  radius: 16,
+                  backgroundColor: AppColors.bluePrincipal,
                   child: Text(
                     user?.fullName?.isNotEmpty == true 
                         ? user!.fullName[0].toUpperCase() 
                         : 'U',
-                    style: TextStyle(
-                      color: AppColors.vertPrincipal,
-                      fontSize: 14,
+                    style: const TextStyle(
+                      color: AppColors.orPrincipal,
+                      fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -408,9 +406,9 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
                     Text(
                       user?.fullName ?? 'Utilisateur',
                       style: TextStyle(
-                        fontSize: isSmallScreen ? 11 : 13,
+                        fontSize: isSmallScreen ? 13 : 15,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: AppColors.bluePrincipal,
                       ),
                     ),
                     Row(
@@ -427,8 +425,8 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
                         Text(
                           'En ligne',
                           style: TextStyle(
-                            fontSize: isSmallScreen ? 8 : 10,
-                            color: Colors.greenAccent.shade200,
+                            fontSize: isSmallScreen ? 10 : 12,
+                            color: AppColors.bluePrincipal.withOpacity(0.7),
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -440,29 +438,19 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
             ),
           ),
           const SizedBox(width: 8),
-          Stack(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.vertPrincipal.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(Icons.notifications_outlined, color: AppColors.vertPrincipal, size: 22),
-              ),
-              Positioned(
-                right: 6,
-                top: 6,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: Colors.red,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ],
+          // ✅ ICÔNE NOTIFICATIONS SANS BADGE ROUGE
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppColors.orPrincipal.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.orPrincipal.withOpacity(0.3)),
+            ),
+            child: const Icon(
+              Icons.notifications_outlined,
+              color: AppColors.orPrincipal,
+              size: 24,
+            ),
           ),
         ],
       ),
@@ -475,7 +463,15 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
   Widget _buildFilters(bool isSmallScreen) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColors.blueFonce,
+        border: Border(
+          bottom: BorderSide(
+            color: AppColors.orPrincipal.withOpacity(0.2),
+            width: 1,
+          ),
+        ),
+      ),
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -487,7 +483,7 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
             _buildFilterDropdown('Mois', _selectedMois, _mois, (value) => setState(() => _selectedMois = value!), isSmallScreen),
           IconButton(
             onPressed: _chargerDonnees,
-            icon: const Icon(Icons.refresh, color: AppColors.vertPrincipal),
+            icon: Icon(Icons.refresh, color: AppColors.orPrincipal, size: 24),
             tooltip: 'Rafraichir',
           ),
         ],
@@ -499,24 +495,24 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.vertPrincipal.withOpacity(0.2)),
+        border: Border.all(color: AppColors.orPrincipal.withOpacity(0.3)),
         borderRadius: BorderRadius.circular(8),
-        color: Colors.white,
+        color: AppColors.bluePrincipal,
       ),
       child: DropdownButton<String>(
         value: value,
-        icon: Icon(Icons.arrow_drop_down, color: AppColors.vertPrincipal, size: 18),
+        icon: Icon(Icons.arrow_drop_down, color: AppColors.orPrincipal, size: 20),
         underline: const SizedBox(),
         isDense: true,
         style: TextStyle(
-          fontSize: isSmallScreen ? 11 : 13,
-          color: AppColors.textPrimary,
+          fontSize: isSmallScreen ? 14 : 16,
+          color: AppColors.orClair,
           fontWeight: FontWeight.w500,
         ),
         items: items.map((item) {
           return DropdownMenuItem(
             value: item,
-            child: Text(item, style: TextStyle(fontSize: isSmallScreen ? 11 : 13)),
+            child: Text(item, style: TextStyle(fontSize: isSmallScreen ? 14 : 16, color: AppColors.orClair)),
           );
         }).toList(),
         onChanged: onChanged,
@@ -529,20 +525,20 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
   // ============================================================
   Widget _buildTabBar(bool isSmallScreen) {
     return Container(
-      color: Colors.white,
+      color: AppColors.bluePrincipal,
       child: TabBar(
         controller: _tabController,
-        indicatorColor: AppColors.vertPrincipal,
+        indicatorColor: AppColors.orPrincipal,
         indicatorWeight: 3,
-        labelColor: AppColors.vertPrincipal,
-        unselectedLabelColor: AppColors.textSecondary,
+        labelColor: AppColors.orPrincipal,
+        unselectedLabelColor: Colors.white54,
         labelStyle: TextStyle(
           fontWeight: FontWeight.w600,
-          fontSize: isSmallScreen ? 13 : 15,
+          fontSize: isSmallScreen ? 15 : 17,
         ),
         unselectedLabelStyle: TextStyle(
           fontWeight: FontWeight.w500,
-          fontSize: isSmallScreen ? 12 : 14,
+          fontSize: isSmallScreen ? 14 : 16,
         ),
         tabs: const [
           Tab(text: 'Analyse Comparative'),
@@ -557,10 +553,12 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
   // ============================================================
   Widget _buildAnalyseComparativeContent(bool isSmallScreen) {
     final comptesTries = _getComptesTries();
-    final totalGeneral = _comptes.fold(0.0, (sum, c) => sum + _getMontantTotal(c));
-    final maxMontant = comptesTries.isNotEmpty ? _getMontantTotal(comptesTries[0]) : 1.0;
-    final maxEchelle = maxMontant > 1200000 ? maxMontant * 1.15 : 1200000.0;
-
+    
+    double totalLiquide = 0;
+    for (var compte in _comptes) {
+      totalLiquide += _getMontantLiquide(compte);
+    }
+    
     return SingleChildScrollView(
       padding: EdgeInsets.all(isSmallScreen ? 12 : 16),
       child: Column(
@@ -569,34 +567,39 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
           Card(
             elevation: 2,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _buildStatMini(
-                        'Total general',
-                        _formatMontant(totalGeneral),
-                        Icons.attach_money,
-                        Colors.blue,
-                      ),
-                      _buildStatMini(
-                        'Nombre de comptes',
-                        '${_comptes.length}',
-                        Icons.account_balance,
-                        Colors.green,
-                      ),
-                      _buildStatMini(
-                        'Moyenne par compte',
-                        _formatMontant(_comptes.isNotEmpty ? totalGeneral / _comptes.length : 0),
-                        Icons.trending_up,
-                        Colors.orange,
-                      ),
-                    ],
-                  ),
-                ],
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppColors.orPrincipal.withOpacity(0.15),
+                  width: 1,
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _buildStatMini(
+                      'Total liquidé',
+                      _formatMontant(totalLiquide),
+                      Icons.payments,
+                      AppColors.orPrincipal,
+                    ),
+                    _buildStatMini(
+                      'Nombre de comptes',
+                      '${_comptes.length}',
+                      Icons.account_balance,
+                      AppColors.bluePrincipal,
+                    ),
+                    _buildStatMini(
+                      'Moyenne par compte',
+                      _formatMontant(_comptes.isNotEmpty ? totalLiquide / _comptes.length : 0),
+                      Icons.trending_up,
+                      AppColors.orFonce,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -605,9 +608,9 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
             child: Text(
               'Analyse Comparative des Comptes',
               style: TextStyle(
-                fontSize: isSmallScreen ? 16 : 18,
+                fontSize: isSmallScreen ? 20 : 22,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: AppColors.bluePrincipal,
               ),
             ),
           ),
@@ -615,60 +618,97 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
           ...comptesTries.map((compte) {
             final numCompte = compte['num_compte']?.toString() ?? 'N/A';
             final nomCompte = compte['nom_compte']?.toString() ?? 'Sans nom';
-            final total = _getMontantTotal(compte);
-            final pourcentage = totalGeneral > 0 ? (total / totalGeneral) * 100 : 0;
+            
+            final liquide = _getMontantLiquide(compte);
+            final tauxLiquidation = totalLiquide > 0 ? (liquide / totalLiquide) * 100 : 0;
+            final resteALiquider = _getResteALiquider(compte);
+            final nbTransactions = compte['nb_transactions'] ?? 0;
+            
             final color = _couleurs[comptesTries.indexOf(compte) % _couleurs.length];
             
             return Card(
               margin: const EdgeInsets.symmetric(vertical: 4),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          backgroundColor: color,
-                          radius: 20,
-                          child: Text(
-                            numCompte,
-                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.orPrincipal.withOpacity(0.1),
+                    width: 1,
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            backgroundColor: color,
+                            radius: 22,
+                            child: Text(
+                              numCompte,
+                              style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  nomCompte,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 17,
+                                    color: AppColors.bluePrincipal,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  'Taux de liquidation: ${tauxLiquidation.toStringAsFixed(1)}%',
+                                  style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+                                ),
+                                Text(
+                                  '${nbTransactions} transaction(s)',
+                                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary.withOpacity(0.7)),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                nomCompte,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                                overflow: TextOverflow.ellipsis,
+                                _formatMontant(liquide),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 17,
+                                  color: color,
+                                ),
                               ),
                               Text(
-                                '${pourcentage.toStringAsFixed(1)}% du total',
-                                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                                'Reste: ${_formatMontant(resteALiquider)}',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.warning,
+                                ),
                               ),
                             ],
                           ),
-                        ),
-                        Text(
-                          _formatMontant(total),
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: totalGeneral > 0 ? total / totalGeneral : 0,
-                        backgroundColor: Colors.grey.shade200,
-                        color: color,
-                        minHeight: 6,
+                        ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: totalLiquide > 0 ? liquide / totalLiquide : 0,
+                          backgroundColor: Colors.grey.shade200,
+                          color: color,
+                          minHeight: 8,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );
@@ -681,15 +721,19 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
   Widget _buildStatMini(String label, String value, IconData icon, Color color) {
     return Column(
       children: [
-        Icon(icon, color: color, size: 24),
+        Icon(icon, color: color, size: 28),
         const SizedBox(height: 4),
         Text(
           value,
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: color),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 20,
+            color: color,
+          ),
         ),
         Text(
           label,
-          style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+          style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
         ),
       ],
     );
@@ -706,11 +750,12 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
 
     for (var compte in _comptes) {
       final engage = _getMontantTotal(compte);
+      final liquide = _getMontantLiquide(compte);
       final creditInitial = _toDouble(compte['credit_initial']);
       totalEngage += engage;
-      totalLiquide += _toDouble(compte['credit_consomme']);
+      totalLiquide += liquide;
       totalCreditInitial += creditInitial;
-      totalOperations += 1;
+      totalOperations += (compte['nb_transactions'] ?? 0) as int;
     }
 
     final tauxEngagementMoyen = totalCreditInitial > 0 ? (totalEngage / totalCreditInitial) * 100 : 0;
@@ -726,9 +771,9 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
             child: Text(
               'Performance des Comptes',
               style: TextStyle(
-                fontSize: isSmallScreen ? 16 : 18,
+                fontSize: isSmallScreen ? 20 : 22,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: AppColors.bluePrincipal,
               ),
             ),
           ),
@@ -745,28 +790,28 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
                 "Taux d'engagement",
                 '${tauxEngagementMoyen.toStringAsFixed(1)}%',
                 Icons.trending_up,
-                Colors.blue,
+                AppColors.orPrincipal,
                 isSmallScreen,
               ),
               _buildIndicateurCard(
                 'Taux de liquidation',
                 '${tauxLiquidationMoyen.toStringAsFixed(1)}%',
                 Icons.payments,
-                Colors.green,
+                AppColors.bluePrincipal,
                 isSmallScreen,
               ),
               _buildIndicateurCard(
                 "Taux d'exécution",
                 '${tauxExecutionMoyen.toStringAsFixed(1)}%',
                 Icons.calculate,
-                Colors.orange,
+                AppColors.orFonce,
                 isSmallScreen,
               ),
               _buildIndicateurCard(
                 'Total operations',
                 '$totalOperations',
                 Icons.receipt_long,
-                Colors.purple,
+                Colors.green,
                 isSmallScreen,
               ),
             ],
@@ -775,23 +820,33 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.withOpacity(0.1),
-                  blurRadius: 8,
-                ),
-              ],
+              gradient: LinearGradient(
+                colors: [Colors.white, AppColors.orPrincipal.withOpacity(0.03)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppColors.orPrincipal.withOpacity(0.15),
+                width: 1,
+              ),
+              boxShadow: [AppColors.shadowOr],
             ),
             child: Column(
               children: [
-                const Text(
-                  'Details des comptes',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                Row(
+                  children: [
+                    Icon(Icons.list_alt, color: AppColors.orPrincipal, size: 22),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Details des comptes',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.bluePrincipal,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 ..._comptes.map((compte) {
@@ -800,15 +855,22 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
                   final total = _getMontantTotal(compte);
                   final creditInitial = _toDouble(compte['credit_initial']);
                   final taux = creditInitial > 0 ? (total / creditInitial) * 100 : 0;
-                  final liquide = _toDouble(compte['credit_consomme']);
+                  final liquide = _getMontantLiquide(compte);
                   final tauxLiquide = total > 0 ? (liquide / total) * 100 : 0;
+                  final resteALiquider = _getResteALiquider(compte);
+                  final nbTransactions = compte['nb_transactions'] ?? 0;
                   
                   return Container(
                     margin: const EdgeInsets.symmetric(vertical: 4),
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: _comptes.indexOf(compte) % 2 == 0 ? Colors.grey.shade50 : Colors.white,
+                      color: _comptes.indexOf(compte) % 2 == 0 
+                          ? AppColors.orPrincipal.withOpacity(0.05) 
+                          : Colors.white,
                       borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: AppColors.orPrincipal.withOpacity(0.1),
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -817,17 +879,35 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                '$numCompte',
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  gradient: AppColors.gradientOr,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  '$numCompte',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                    color: AppColors.bluePrincipal,
+                                  ),
+                                ),
                               ),
                               Text(
                                 nomCompte,
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 13,
                                   color: AppColors.textSecondary,
                                 ),
                                 overflow: TextOverflow.ellipsis,
+                              ),
+                              Text(
+                                '$nbTransactions transaction(s)',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.textSecondary.withOpacity(0.7),
+                                ),
                               ),
                             ],
                           ),
@@ -840,14 +920,14 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
                                 '${taux.toStringAsFixed(1)}%',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
-                                  color: Colors.blue,
-                                  fontSize: 12,
+                                  color: AppColors.orPrincipal,
+                                  fontSize: 15,
                                 ),
                               ),
                               Text(
                                 'Engagement',
                                 style: TextStyle(
-                                  fontSize: 8,
+                                  fontSize: 11,
                                   color: Colors.grey.shade500,
                                 ),
                               ),
@@ -862,14 +942,14 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
                                 '${tauxLiquide.toStringAsFixed(1)}%',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
-                                  color: Colors.green,
-                                  fontSize: 12,
+                                  color: AppColors.bluePrincipal,
+                                  fontSize: 15,
                                 ),
                               ),
                               Text(
                                 'Liquidation',
                                 style: TextStyle(
-                                  fontSize: 8,
+                                  fontSize: 11,
                                   color: Colors.grey.shade500,
                                 ),
                               ),
@@ -877,13 +957,25 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
                           ),
                         ),
                         Expanded(
-                          child: Text(
-                            _formatMontant(total),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12,
-                            ),
-                            textAlign: TextAlign.right,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                _formatMontant(total),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 15,
+                                  color: AppColors.bluePrincipal,
+                                ),
+                              ),
+                              Text(
+                                'Reste: ${_formatMontant(resteALiquider)}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.warning,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -898,9 +990,6 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
     );
   }
 
-  // ============================================================
-  // CARTE INDICATEUR
-  // ============================================================
   Widget _buildIndicateurCard(
     String title,
     String value,
@@ -909,16 +998,21 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
     bool isSmallScreen,
   ) {
     return Container(
-      padding: EdgeInsets.all(isSmallScreen ? 8 : 12),
+      padding: EdgeInsets.all(isSmallScreen ? 10 : 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: LinearGradient(
+          colors: [Colors.white, color.withOpacity(0.05)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: color.withOpacity(0.2),
+          width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.1),
+            color: color.withOpacity(0.15),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -928,7 +1022,7 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            padding: const EdgeInsets.all(4),
+            padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
               color: color.withOpacity(0.1),
               borderRadius: BorderRadius.circular(6),
@@ -936,14 +1030,14 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
             child: Icon(
               icon,
               color: color,
-              size: isSmallScreen ? 16 : 20,
+              size: isSmallScreen ? 20 : 24,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             value,
             style: TextStyle(
-              fontSize: isSmallScreen ? 14 : 18,
+              fontSize: isSmallScreen ? 18 : 22,
               fontWeight: FontWeight.bold,
               color: color,
             ),
@@ -952,7 +1046,7 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
           Text(
             title,
             style: TextStyle(
-              fontSize: isSmallScreen ? 8 : 10,
+              fontSize: isSmallScreen ? 11 : 13,
               color: AppColors.textSecondary,
             ),
             overflow: TextOverflow.ellipsis,
@@ -969,10 +1063,10 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
   Widget _buildCustomFooter(BuildContext context, bool isSmallScreen) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.bluePrincipal,
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
+            color: AppColors.bluePrincipal.withOpacity(0.3),
             spreadRadius: 2,
             blurRadius: 10,
           ),
@@ -980,15 +1074,17 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
       ),
       child: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
-        selectedItemColor: AppColors.vertPrincipal,
-        unselectedItemColor: Colors.grey.shade400,
+        backgroundColor: AppColors.bluePrincipal,
+        selectedItemColor: AppColors.orPrincipal,
+        unselectedItemColor: Colors.white54,
         selectedLabelStyle: TextStyle(
           fontWeight: FontWeight.w600,
-          fontSize: isSmallScreen ? 9 : 11,
+          fontSize: isSmallScreen ? 11 : 13,
+          color: AppColors.orPrincipal,
         ),
         unselectedLabelStyle: TextStyle(
-          fontSize: isSmallScreen ? 9 : 11,
+          fontSize: isSmallScreen ? 11 : 13,
+          color: Colors.white54,
         ),
         currentIndex: _footerIndex,
         onTap: (index) {
@@ -1011,7 +1107,6 @@ class _PerformanceAnalyseScreenState extends State<PerformanceAnalyseScreen> wit
               ),
             );
           } else if (index == 2) {
-            // ✅ Utiliser le préfixe
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(

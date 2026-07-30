@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../providers/compte_provider.dart';
 import '../utils/constants.dart';
-// ✅ Utiliser un import préfixé
 import 'transactions_screen.dart' as transactions;
 import 'home_screen.dart';
 
@@ -17,7 +16,7 @@ class ComptesScreen extends StatefulWidget {
 
 class _ComptesScreenState extends State<ComptesScreen> {
   String _selectedAnnee = '2026';
-  final List<String> _annees = ['2024', '2025', '2026'];
+  final List<String> _annees = ['2026'];
   
   final TextEditingController _numController = TextEditingController();
   final TextEditingController _nomController = TextEditingController();
@@ -72,12 +71,12 @@ class _ComptesScreenState extends State<ComptesScreen> {
       key: _scaffoldKey,
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.bluePrincipal,
         elevation: 0,
         leading: Builder(
           builder: (context) {
             return IconButton(
-              icon: Icon(Icons.menu, color: AppColors.vertPrincipal, size: 28),
+              icon: Icon(Icons.menu, color: AppColors.orPrincipal, size: 28),
               onPressed: () {
                 Scaffold.of(context).openDrawer();
               },
@@ -91,43 +90,33 @@ class _ComptesScreenState extends State<ComptesScreen> {
             Text(
               'Liste des comptes budgetaires',
               style: TextStyle(
-                fontSize: isSmallScreen ? 16 : 18,
+                fontSize: isSmallScreen ? 20 : 22,
                 fontWeight: FontWeight.bold,
-                color: AppColors.vertPrincipal,
+                color: AppColors.orClair,
               ),
             ),
             Text(
               'Gestion et suivi des comptes',
               style: TextStyle(
-                fontSize: isSmallScreen ? 11 : 13,
-                color: AppColors.textSecondary,
+                fontSize: isSmallScreen ? 14 : 16,
+                color: Colors.white70,
               ),
             ),
           ],
         ),
         actions: [
+          // ✅ ICÔNE NOTIFICATIONS SANS BADGE ROUGE
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: AppColors.vertPrincipal.withOpacity(0.1),
+              color: AppColors.orPrincipal.withOpacity(0.2),
               borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.orPrincipal.withOpacity(0.3)),
             ),
-            child: Stack(
-              children: [
-                const Icon(Icons.notifications_outlined, color: AppColors.vertPrincipal, size: 24),
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  child: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: const BoxDecoration(
-                      color: Colors.red,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-              ],
+            child: const Icon(
+              Icons.notifications_outlined,
+              color: AppColors.orPrincipal,
+              size: 24,
             ),
           ),
         ],
@@ -139,7 +128,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
             child: provider.isLoading
                 ? const Center(
                     child: CircularProgressIndicator(
-                      color: AppColors.vertPrincipal,
+                      color: AppColors.orPrincipal,
                     ),
                   )
                 : provider.comptes.isEmpty
@@ -152,7 +141,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
                             Text(
                               'Aucun compte trouve',
                               style: TextStyle(
-                                fontSize: 16,
+                                fontSize: 18,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -169,14 +158,13 @@ class _ComptesScreenState extends State<ComptesScreen> {
     );
   }
 
-  // ✅ SEUL LE FOOTER CHANGE ICI - Utilisation du préfixe
   Widget _buildCustomFooter(bool isSmallScreen) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.bluePrincipal,
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
+            color: AppColors.bluePrincipal.withOpacity(0.3),
             spreadRadius: 2,
             blurRadius: 10,
           ),
@@ -184,15 +172,17 @@ class _ComptesScreenState extends State<ComptesScreen> {
       ),
       child: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
-        selectedItemColor: AppColors.vertPrincipal,
-        unselectedItemColor: Colors.grey.shade400,
+        backgroundColor: AppColors.bluePrincipal,
+        selectedItemColor: AppColors.orPrincipal,
+        unselectedItemColor: Colors.white54,
         selectedLabelStyle: TextStyle(
           fontWeight: FontWeight.w600,
-          fontSize: isSmallScreen ? 9 : 11,
+          fontSize: isSmallScreen ? 11 : 13,
+          color: AppColors.orPrincipal,
         ),
         unselectedLabelStyle: TextStyle(
-          fontSize: isSmallScreen ? 9 : 11,
+          fontSize: isSmallScreen ? 11 : 13,
+          color: Colors.white54,
         ),
         currentIndex: _footerIndex,
         onTap: (index) {
@@ -210,7 +200,6 @@ class _ComptesScreenState extends State<ComptesScreen> {
           } else if (index == 1) {
             // Ne rien faire (deja sur Comptes)
           } else if (index == 2) {
-            // ✅ Utiliser le préfixe
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
@@ -240,9 +229,6 @@ class _ComptesScreenState extends State<ComptesScreen> {
     );
   }
 
-  // ============================================================
-  // LE RESTE DU CODE RESTE IDENTIQUE
-  // ============================================================
   Widget _buildFilters(bool isSmallScreen) {
     final provider = context.watch<CompteProvider>();
     
@@ -251,16 +237,24 @@ class _ComptesScreenState extends State<ComptesScreen> {
         horizontal: isSmallScreen ? 12 : 20,
         vertical: 8,
       ),
-      color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColors.blueFonce,
+        border: Border(
+          bottom: BorderSide(
+            color: AppColors.orPrincipal.withOpacity(0.2),
+            width: 1,
+          ),
+        ),
+      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             'Comptes budgetaires',
             style: TextStyle(
-              fontSize: isSmallScreen ? 14 : 18,
+              fontSize: isSmallScreen ? 18 : 22,
               fontWeight: FontWeight.bold,
-              color: AppColors.vertPrincipal,
+              color: AppColors.orClair,
             ),
           ),
           Row(
@@ -268,18 +262,18 @@ class _ComptesScreenState extends State<ComptesScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: AppColors.orPrincipal.withOpacity(0.3)),
                   borderRadius: BorderRadius.circular(8),
-                  color: Colors.white,
+                  color: AppColors.bluePrincipal,
                 ),
                 child: DropdownButton<String>(
                   value: _selectedAnnee,
-                  icon: const Icon(Icons.arrow_drop_down, size: 18),
+                  icon: Icon(Icons.arrow_drop_down, color: AppColors.orPrincipal, size: 18),
                   underline: const SizedBox(),
                   isDense: true,
                   style: TextStyle(
-                    fontSize: isSmallScreen ? 11 : 13,
-                    color: AppColors.textPrimary,
+                    fontSize: isSmallScreen ? 14 : 16,
+                    color: AppColors.orClair,
                     fontWeight: FontWeight.w500,
                   ),
                   items: _annees.map((item) {
@@ -300,8 +294,8 @@ class _ComptesScreenState extends State<ComptesScreen> {
               ElevatedButton(
                 onPressed: provider.isLoading ? null : _showInitialiserDialog,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.vertPrincipal,
-                  foregroundColor: Colors.white,
+                  backgroundColor: AppColors.orPrincipal,
+                  foregroundColor: AppColors.bluePrincipal,
                   padding: EdgeInsets.symmetric(
                     horizontal: isSmallScreen ? 8 : 16,
                     vertical: isSmallScreen ? 6 : 10,
@@ -313,8 +307,8 @@ class _ComptesScreenState extends State<ComptesScreen> {
                 child: Text(
                   isSmallScreen ? 'Init' : 'Initialiser',
                   style: TextStyle(
-                    fontSize: isSmallScreen ? 10 : 13,
-                    fontWeight: FontWeight.w500,
+                    fontSize: isSmallScreen ? 13 : 16,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
@@ -333,15 +327,19 @@ class _ComptesScreenState extends State<ComptesScreen> {
         gradient: LinearGradient(
           colors: [
             Colors.white,
-            AppColors.vertPrincipal.withOpacity(0.03),
+            AppColors.orPrincipal.withOpacity(0.05),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.orPrincipal.withOpacity(0.15),
+          width: 1,
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.vertPrincipal.withOpacity(0.08),
+            color: AppColors.bluePrincipal.withOpacity(0.1),
             spreadRadius: 2,
             blurRadius: 12,
           ),
@@ -352,20 +350,20 @@ class _ComptesScreenState extends State<ComptesScreen> {
         child: DataTable(
           columnSpacing: 16,
           headingRowColor: MaterialStateProperty.resolveWith(
-            (states) => AppColors.vertPrincipal.withOpacity(0.1),
+            (states) => AppColors.orPrincipal.withOpacity(0.15),
           ),
           headingTextStyle: const TextStyle(
             fontWeight: FontWeight.w700,
-            color: AppColors.vertPrincipal,
-            fontSize: 12,
+            color: AppColors.bluePrincipal,
+            fontSize: 15,
           ),
           columns: const [
-            DataColumn(label: Text('N°', style: TextStyle(fontWeight: FontWeight.bold))),
-            DataColumn(label: Text('COMPTE', style: TextStyle(fontWeight: FontWeight.bold))),
-            DataColumn(label: Text('CREDIT INITIAL', style: TextStyle(fontWeight: FontWeight.bold))),
-            DataColumn(label: Text('CREDIT ACTUEL', style: TextStyle(fontWeight: FontWeight.bold))),
-            DataColumn(label: Text('TAUX', style: TextStyle(fontWeight: FontWeight.bold))),
-            DataColumn(label: Text('ACTIONS', style: TextStyle(fontWeight: FontWeight.bold))),
+            DataColumn(label: Text('N°', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
+            DataColumn(label: Text('COMPTE', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
+            DataColumn(label: Text('CREDIT INITIAL', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
+            DataColumn(label: Text('CREDIT ACTUEL', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
+            DataColumn(label: Text('TAUX', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
+            DataColumn(label: Text('ACTIONS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
           ],
           rows: comptes.asMap().entries.map((entry) {
             final index = entry.key;
@@ -380,37 +378,49 @@ class _ComptesScreenState extends State<ComptesScreen> {
             
             return DataRow(
               color: MaterialStateProperty.resolveWith(
-                (states) => index % 2 == 0 ? AppColors.vertPrincipal.withOpacity(0.05) : Colors.white,
+                (states) => index % 2 == 0 ? AppColors.orPrincipal.withOpacity(0.05) : Colors.white,
               ),
               cells: [
                 DataCell(
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: AppColors.vertPrincipal.withOpacity(0.1),
+                      gradient: AppColors.gradientOr,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
                       numCompte,
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.vertPrincipal,
-                        fontSize: 12,
+                        color: AppColors.bluePrincipal,
+                        fontSize: 15,
                       ),
                     ),
                   ),
                 ),
                 DataCell(Text(
                   nomCompte,
-                  style: const TextStyle(fontWeight: FontWeight.w500),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.bluePrincipal,
+                    fontSize: 14,
+                  ),
                 )),
                 DataCell(Text(
                   _formatAmount(creditInitial),
-                  style: const TextStyle(color: AppColors.vertPrincipal, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    color: AppColors.orPrincipal,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
                 )),
                 DataCell(Text(
                   _formatAmount(creditActuel),
-                  style: const TextStyle(color: AppColors.vertSecondaire, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    color: AppColors.bluePrincipal,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
                 )),
                 DataCell(_buildTauxChip(taux)),
                 DataCell(
@@ -425,7 +435,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
                       const SizedBox(width: 4),
                       _buildActionButton(
                         Icons.edit,
-                        AppColors.vertPrincipal,
+                        AppColors.orPrincipal,
                         () => _showModifierDialog(compte),
                       ),
                       const SizedBox(width: 4),
@@ -466,15 +476,19 @@ class _ComptesScreenState extends State<ComptesScreen> {
             gradient: LinearGradient(
               colors: [
                 Colors.white,
-                AppColors.vertPrincipal.withOpacity(0.03),
+                AppColors.orPrincipal.withOpacity(0.05),
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: AppColors.orPrincipal.withOpacity(0.15),
+              width: 1,
+            ),
             boxShadow: [
               BoxShadow(
-                color: AppColors.vertPrincipal.withOpacity(0.08),
+                color: AppColors.bluePrincipal.withOpacity(0.08),
                 spreadRadius: 2,
                 blurRadius: 8,
               ),
@@ -489,15 +503,15 @@ class _ComptesScreenState extends State<ComptesScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.vertPrincipal.withOpacity(0.1),
+                      gradient: AppColors.gradientOr,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
                       'N° $numCompte',
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: AppColors.vertPrincipal,
-                        fontSize: 12,
+                        color: AppColors.bluePrincipal,
+                        fontSize: 15,
                       ),
                     ),
                   ),
@@ -507,7 +521,11 @@ class _ComptesScreenState extends State<ComptesScreen> {
               const SizedBox(height: 6),
               Text(
                 nomCompte,
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 17,
+                  color: AppColors.bluePrincipal,
+                ),
               ),
               const SizedBox(height: 8),
               Row(
@@ -517,10 +535,20 @@ class _ComptesScreenState extends State<ComptesScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Credit initial', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
+                        Text(
+                          'Credit initial',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
                         Text(
                           _formatAmount(creditInitial),
-                          style: const TextStyle(color: AppColors.vertPrincipal, fontWeight: FontWeight.w600, fontSize: 12),
+                          style: const TextStyle(
+                            color: AppColors.orPrincipal,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                          ),
                         ),
                       ],
                     ),
@@ -529,10 +557,20 @@ class _ComptesScreenState extends State<ComptesScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Credit actuel', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
+                        Text(
+                          'Credit actuel',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
                         Text(
                           _formatAmount(creditActuel),
-                          style: const TextStyle(color: AppColors.vertSecondaire, fontWeight: FontWeight.w600, fontSize: 12),
+                          style: const TextStyle(
+                            color: AppColors.bluePrincipal,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                          ),
                         ),
                       ],
                     ),
@@ -547,7 +585,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
                       ),
                       _buildActionButton(
                         Icons.edit,
-                        AppColors.vertPrincipal,
+                        AppColors.orPrincipal,
                         () => _showModifierDialog(compte),
                         small: true,
                       ),
@@ -584,7 +622,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
     if (taux > 30) { color = AppColors.error; }
     else if (taux > 20) { color = Colors.orange; }
     else if (taux > 10) { color = AppColors.orPrincipal; }
-    else if (taux > 0) { color = AppColors.vertSecondaire; }
+    else if (taux > 0) { color = AppColors.bluePrincipal; }
     else { color = Colors.grey; }
     
     return Container(
@@ -592,10 +630,15 @@ class _ComptesScreenState extends State<ComptesScreen> {
       decoration: BoxDecoration(
         color: color.withOpacity(0.1),
         borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withOpacity(0.2)),
       ),
       child: Text(
         '${taux.toStringAsFixed(1)}%',
-        style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 10),
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w600,
+          fontSize: 13,
+        ),
       ),
     );
   }
@@ -611,10 +654,11 @@ class _ComptesScreenState extends State<ComptesScreen> {
           decoration: BoxDecoration(
             color: color.withOpacity(0.1),
             borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: color.withOpacity(0.2)),
           ),
           child: Icon(
             icon,
-            size: small ? 14 : 18,
+            size: small ? 16 : 20,
             color: color,
           ),
         ),
@@ -646,10 +690,10 @@ class _ComptesScreenState extends State<ComptesScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.vertPrincipal.withOpacity(0.1),
+                        gradient: AppColors.gradientOr,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.account_balance_wallet, color: AppColors.vertPrincipal, size: 28),
+                      child: const Icon(Icons.account_balance_wallet, color: AppColors.bluePrincipal, size: 28),
                     ),
                     const SizedBox(width: 16),
                     const Column(
@@ -657,7 +701,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
                       children: [
                         Text(
                           'Initialiser un compte',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.bluePrincipal),
                         ),
                         Text(
                           'Remplissez les informations',
@@ -667,7 +711,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
                     ),
                   ],
                 ),
-                const Divider(height: 24),
+                const Divider(height: 24, color: AppColors.orPrincipal),
                 _buildFormField(_numController, 'Numero de compte', Icons.numbers, hint: 'ex: 6561'),
                 const SizedBox(height: 16),
                 _buildFormField(_nomController, 'Nom du compte', Icons.account_balance, hint: 'ex: Frais de transport'),
@@ -679,21 +723,23 @@ class _ComptesScreenState extends State<ComptesScreen> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppColors.vertPrincipal.withOpacity(0.05),
+                    gradient: LinearGradient(
+                      colors: [AppColors.bluePrincipal.withOpacity(0.05), AppColors.orPrincipal.withOpacity(0.05)],
+                    ),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: AppColors.vertPrincipal.withOpacity(0.2),
+                      color: AppColors.orPrincipal.withOpacity(0.2),
                     ),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.info_outline, color: AppColors.vertPrincipal, size: 18),
+                      Icon(Icons.info_outline, color: AppColors.orPrincipal, size: 18),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           '💡 Les taux de regulation seront calcules automatiquement.',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             color: AppColors.textSecondary,
                           ),
                         ),
@@ -707,7 +753,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
                   children: [
                     TextButton(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Annuler', style: TextStyle(color: Colors.grey)),
+                      child: const Text('Annuler', style: TextStyle(color: Colors.grey, fontSize: 14)),
                     ),
                     const SizedBox(width: 12),
                     ElevatedButton.icon(
@@ -715,8 +761,8 @@ class _ComptesScreenState extends State<ComptesScreen> {
                       icon: const Icon(Icons.save, size: 18),
                       label: const Text('Initialiser'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.vertPrincipal,
-                        foregroundColor: Colors.white,
+                        backgroundColor: AppColors.orPrincipal,
+                        foregroundColor: AppColors.bluePrincipal,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                       ),
@@ -756,10 +802,10 @@ class _ComptesScreenState extends State<ComptesScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppColors.vertPrincipal.withOpacity(0.1),
+                      gradient: AppColors.gradientOr,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.edit, color: AppColors.vertPrincipal, size: 28),
+                    child: const Icon(Icons.edit, color: AppColors.bluePrincipal, size: 28),
                   ),
                   const SizedBox(width: 16),
                   const Column(
@@ -767,7 +813,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
                     children: [
                       Text(
                         'Modifier le compte',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.bluePrincipal),
                       ),
                       Text(
                         'Mettez a jour les informations',
@@ -777,23 +823,23 @@ class _ComptesScreenState extends State<ComptesScreen> {
                   ),
                 ],
               ),
-              const Divider(height: 24),
-              _buildFormField(_editNumController, 'Numero de compte', Icons.numbers, hint: 'ex: 6561', enabled: false),
+              const Divider(height: 24, color: AppColors.orPrincipal),
+              _buildFormField(_editNumController, 'Numero de compte', Icons.numbers, hint: '', enabled: false),
               const SizedBox(height: 16),
-              _buildFormField(_editNomController, 'Nom du compte', Icons.account_balance, hint: 'ex: Frais de transport'),
+              _buildFormField(_editNomController, 'Nom du compte', Icons.account_balance, hint: ''),
               const SizedBox(height: 16),
-              _buildFormField(_editCreditInitialController, 'Credit initial (Ar)', Icons.attach_money, hint: 'ex: 500000', isCurrency: true),
+              _buildFormField(_editCreditInitialController, 'Credit initial (Ar)', Icons.attach_money, hint: '', isCurrency: true),
               const SizedBox(height: 16),
-              _buildFormField(_editCreditActuelController, 'Credit actuel (Ar)', Icons.money_off, hint: 'ex: 325000', isCurrency: true),
+              _buildFormField(_editCreditActuelController, 'Credit actuel (Ar)', Icons.money_off, hint: '', isCurrency: true),
               const SizedBox(height: 16),
-              _buildFormField(_editTauxController, 'Taux de regulation (%)', Icons.percent, hint: 'ex: 35'),
+              _buildFormField(_editTauxController, 'Taux de regulation (%)', Icons.percent, hint: ''),
               const SizedBox(height: 24),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Annuler', style: TextStyle(color: Colors.grey)),
+                    child: const Text('Annuler', style: TextStyle(color: Colors.grey, fontSize: 14)),
                   ),
                   const SizedBox(width: 12),
                   ElevatedButton.icon(
@@ -801,8 +847,8 @@ class _ComptesScreenState extends State<ComptesScreen> {
                     icon: const Icon(Icons.save, size: 18),
                     label: const Text('Modifier'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.vertPrincipal,
-                      foregroundColor: Colors.white,
+                      backgroundColor: AppColors.orPrincipal,
+                      foregroundColor: AppColors.bluePrincipal,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                     ),
@@ -826,18 +872,19 @@ class _ComptesScreenState extends State<ComptesScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            const Icon(Icons.warning_amber, color: AppColors.error),
+            const Icon(Icons.warning_amber, color: AppColors.error, size: 28),
             const SizedBox(width: 8),
-            const Text('Supprimer le compte'),
+            const Text('Supprimer le compte', style: TextStyle(color: AppColors.bluePrincipal, fontSize: 18)),
           ],
         ),
         content: Text(
           'Voulez-vous vraiment supprimer le compte $numCompte - $nomCompte ?',
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 15),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Annuler'),
+            child: const Text('Annuler', style: TextStyle(fontSize: 14)),
           ),
           ElevatedButton(
             onPressed: () => _deleteCompte(id),
@@ -845,7 +892,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
               backgroundColor: AppColors.error,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Supprimer'),
+            child: const Text('Supprimer', style: TextStyle(fontSize: 14)),
           ),
         ],
       ),
@@ -863,28 +910,28 @@ class _ComptesScreenState extends State<ComptesScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            const Icon(Icons.trending_up, color: Colors.blue),
+            const Icon(Icons.trending_up, color: AppColors.orPrincipal, size: 28),
             const SizedBox(width: 8),
-            const Text('Details du trimestre'),
+            const Text('Details du trimestre', style: TextStyle(color: AppColors.bluePrincipal, fontSize: 18)),
           ],
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Compte: $numCompte - $nomCompte'),
+            Text('Compte: $numCompte - $nomCompte', style: const TextStyle(color: AppColors.bluePrincipal, fontSize: 15)),
             const SizedBox(height: 8),
-            const Text('Taux de regulation:', style: TextStyle(color: AppColors.textSecondary)),
+            const Text('Taux de regulation:', style: TextStyle(color: AppColors.textSecondary, fontSize: 14)),
             Text(
               '${taux.toStringAsFixed(1)}%',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.vertPrincipal),
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.orPrincipal),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Fermer'),
+            child: const Text('Fermer', style: TextStyle(fontSize: 14)),
           ),
         ],
       ),
@@ -903,13 +950,13 @@ class _ComptesScreenState extends State<ComptesScreen> {
       controller: controller,
       enabled: enabled,
       keyboardType: isCurrency ? TextInputType.number : TextInputType.text,
-      style: const TextStyle(fontSize: 14),
+      style: const TextStyle(fontSize: 16, color: AppColors.bluePrincipal),
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade400),
-        labelStyle: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-        prefixIcon: Icon(icon, color: AppColors.vertPrincipal, size: 20),
+        hintStyle: TextStyle(fontSize: 14, color: Colors.grey.shade400),
+        labelStyle: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+        prefixIcon: Icon(icon, color: AppColors.orPrincipal, size: 24),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: AppColors.border),
@@ -920,7 +967,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.vertPrincipal, width: 2),
+          borderSide: const BorderSide(color: AppColors.orPrincipal, width: 2),
         ),
         disabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
@@ -963,8 +1010,8 @@ class _ComptesScreenState extends State<ComptesScreen> {
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Compte cree avec succes !'),
-          backgroundColor: AppColors.vertPrincipal,
+          content: Text('✅ Compte cree avec succes !'),
+          backgroundColor: AppColors.orPrincipal,
           duration: Duration(seconds: 2),
         ),
       );
@@ -981,11 +1028,11 @@ class _ComptesScreenState extends State<ComptesScreen> {
 
   Future<void> _submitUpdateCompte(int id) async {
     final provider = context.read<CompteProvider>();
+    
     final success = await provider.updateCompte(id, {
       'nom_compte': _editNomController.text,
       'credit_initial': double.parse(_editCreditInitialController.text),
       'credit_actuel': double.parse(_editCreditActuelController.text),
-      'taux_global': double.parse(_editTauxController.text),
     });
 
     Navigator.pop(context);
@@ -993,11 +1040,12 @@ class _ComptesScreenState extends State<ComptesScreen> {
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Compte modifie avec succes !'),
-          backgroundColor: AppColors.vertPrincipal,
-          duration: Duration(seconds: 2),
+          content: Text('✅ Compte modifie avec succes ! Le taux de regulation trimestriel a ete mis a jour automatiquement.'),
+          backgroundColor: AppColors.orPrincipal,
+          duration: Duration(seconds: 3),
         ),
       );
+      await _loadData();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -1018,8 +1066,8 @@ class _ComptesScreenState extends State<ComptesScreen> {
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Compte supprime avec succes !'),
-          backgroundColor: AppColors.vertPrincipal,
+          content: Text('✅ Compte supprime avec succes !'),
+          backgroundColor: AppColors.orPrincipal,
           duration: Duration(seconds: 2),
         ),
       );

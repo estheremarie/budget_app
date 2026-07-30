@@ -16,6 +16,12 @@ class CompteProvider extends ChangeNotifier {
   String? _token;
 
   // ============================================================
+  // ANALYSE COMPARATIVE - NOUVEAU
+  // ============================================================
+  List<Map<String, dynamic>> _analyseComparative = [];
+  Map<String, dynamic>? _analyseStats;
+
+  // ============================================================
   // GETTERS
   // ============================================================
   List<Map<String, dynamic>> get comptes => _comptes;
@@ -24,6 +30,10 @@ class CompteProvider extends ChangeNotifier {
   Map<String, dynamic>? get stats => _stats;
   Map<String, dynamic>? get regulations => _regulations;
   Map<String, dynamic>? get creditsAnnules => _creditsAnnules;
+
+  // ✅ Nouveaux getters pour l'analyse comparative
+  List<Map<String, dynamic>> get analyseComparative => _analyseComparative;
+  Map<String, dynamic>? get analyseStats => _analyseStats;
 
   // GETTER pour obtenir la liste des comptes formatée (numéro + nom)
   List<String> get comptesFormatted {
@@ -525,6 +535,8 @@ class CompteProvider extends ChangeNotifier {
     _stats = null;
     _regulations = null;
     _creditsAnnules = null;
+    _analyseComparative = [];
+    _analyseStats = null;
     notifyListeners();
   }
 
@@ -571,5 +583,53 @@ class CompteProvider extends ChangeNotifier {
     if (_comptes.isEmpty) return 0.0;
     final total = _comptes.fold(0.0, (sum, c) => sum + _toDouble(c['taux_global']));
     return total / _comptes.length;
+  }
+
+  // ============================================================
+  // ✅ NOUVELLE MÉTHODE : Charger l'analyse comparative
+  // ============================================================
+  Future<void> loadAnalyseComparative({String? annee}) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final token = await _getToken();
+      if (token == null || token.isEmpty) {
+        _errorMessage = 'Token d\'authentification manquant';
+        _isLoading = false;
+        notifyListeners();
+        return;
+      }
+
+      final response = await http.get(
+        Uri.parse('${ApiConfig.comptesUrl}/analyse/comparative?annee=${annee ?? 2026}'),
+        headers: ApiConfig.getHeaders(token),
+      );
+
+      print('📡 Analyse Comparative API Status: ${response.statusCode}');
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] == true) {
+          _analyseComparative = List<Map<String, dynamic>>.from(data['data']['comptes'] ?? []);
+          _analyseStats = Map<String, dynamic>.from(data['data']['stats'] ?? {});
+          print('✅ ${_analyseComparative.length} comptes analysés');
+          print('📊 Stats: ${_analyseStats}');
+        } else {
+          _errorMessage = data['message'] ?? 'Erreur lors du chargement';
+        }
+      } else {
+        _errorMessage = 'Erreur ${response.statusCode}';
+      }
+      
+      _isLoading = false;
+      notifyListeners();
+    } catch (e) {
+      _isLoading = false;
+      _errorMessage = 'Erreur: $e';
+      print('❌ Erreur loadAnalyseComparative: $e');
+      notifyListeners();
+    }
   }
 }

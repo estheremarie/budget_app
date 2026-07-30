@@ -39,7 +39,7 @@ dependency_overrides:
   path_provider_linux: 2.1.0
   path_provider_platform_interface: 2.1.0
   path_provider_windows: 2.1.0
-  shared_preferences: 2.5.1
+  shared_preferences: 2.5.3
   shared_preferences_android: 2.4.1
   shared_preferences_foundation: 2.5.1
   shared_preferences_linux: 2.4.1

@@ -42,7 +42,7 @@ class Sidebar extends StatelessWidget {
         ),
         child: Column(
           children: [
-            // HEADER SIDEBAR AVEC LOGO SRB - SIMPLE
+            // HEADER SIDEBAR AVEC LOGO SRB
             Container(
               padding: EdgeInsets.symmetric(
                 vertical: isSmallScreen ? 20 : 28,
@@ -58,7 +58,6 @@ class Sidebar extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  // ✅ Logo SRB - SIMPLE, SANS FORME RONDE, SANS OMBRE
                   Container(
                     width: isSmallScreen ? 80 : 100,
                     height: isSmallScreen ? 80 : 100,
@@ -80,13 +79,12 @@ class Sidebar extends StatelessWidget {
                   
                   const SizedBox(height: 12),
                   
-                  // Titre SRB
                   Column(
                     children: [
                       Text(
                         'SERVICE REGIONAL',
                         style: TextStyle(
-                          fontSize: isSmallScreen ? 13 : 16,
+                          fontSize: isSmallScreen ? 16 : 19,
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFFD4AF37),
                           letterSpacing: 2.0,
@@ -96,7 +94,7 @@ class Sidebar extends StatelessWidget {
                       Text(
                         'DU BUDGET',
                         style: TextStyle(
-                          fontSize: isSmallScreen ? 13 : 16,
+                          fontSize: isSmallScreen ? 16 : 19,
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFFD4AF37),
                           letterSpacing: 2.0,
@@ -108,7 +106,6 @@ class Sidebar extends StatelessWidget {
                   
                   const SizedBox(height: 8),
                   
-                  // Sous-titre
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
@@ -118,7 +115,7 @@ class Sidebar extends StatelessWidget {
                     child: Text(
                       "Système d'Exécution Budgétaire",
                       style: TextStyle(
-                        fontSize: isSmallScreen ? 8 : 10,
+                        fontSize: isSmallScreen ? 11 : 13,
                         fontWeight: FontWeight.w500,
                         color: const Color(0xFFF5D77B),
                         letterSpacing: 0.5,
@@ -129,7 +126,6 @@ class Sidebar extends StatelessWidget {
                   
                   const SizedBox(height: 12),
                   
-                  // Séparateur doré simple
                   Container(
                     height: 1,
                     width: 50,
@@ -139,12 +135,10 @@ class Sidebar extends StatelessWidget {
               ),
             ),
             
-            // LISTE DES MENUS
             Expanded(
               child: ListView(
                 padding: EdgeInsets.symmetric(vertical: isSmallScreen ? 12 : 16, horizontal: 12),
                 children: [
-                  // Menu Tableau de bord
                   _buildMenuItem(
                     icon: Icons.dashboard_outlined,
                     selectedIcon: Icons.dashboard,
@@ -153,7 +147,6 @@ class Sidebar extends StatelessWidget {
                     context: context,
                     isSmallScreen: isSmallScreen,
                   ),
-                  // Menu Comptes
                   _buildMenuItem(
                     icon: Icons.account_balance_wallet_outlined,
                     selectedIcon: Icons.account_balance_wallet,
@@ -162,7 +155,6 @@ class Sidebar extends StatelessWidget {
                     context: context,
                     isSmallScreen: isSmallScreen,
                   ),
-                  // Menu Transactions
                   _buildMenuItem(
                     icon: Icons.swap_horiz_outlined,
                     selectedIcon: Icons.swap_horiz,
@@ -171,7 +163,6 @@ class Sidebar extends StatelessWidget {
                     context: context,
                     isSmallScreen: isSmallScreen,
                   ),
-                  // Menu Analyse & Performance
                   _buildMenuItem(
                     icon: Icons.analytics_outlined,
                     selectedIcon: Icons.analytics,
@@ -183,7 +174,6 @@ class Sidebar extends StatelessWidget {
                   
                   const SizedBox(height: 16),
                   
-                  // Divider simple
                   Container(
                     height: 1,
                     margin: const EdgeInsets.symmetric(horizontal: 8),
@@ -192,7 +182,6 @@ class Sidebar extends StatelessWidget {
                   
                   const SizedBox(height: 12),
                   
-                  // ✅ PROFIL UTILISATEUR EN BAS
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -201,9 +190,8 @@ class Sidebar extends StatelessWidget {
                     ),
                     child: Row(
                       children: [
-                        // Avatar simple
                         CircleAvatar(
-                          radius: isSmallScreen ? 18 : 22,
+                          radius: isSmallScreen ? 20 : 24,
                           backgroundColor: const Color(0xFFD4AF37),
                           child: Text(
                             user?.fullName?.isNotEmpty == true 
@@ -212,7 +200,7 @@ class Sidebar extends StatelessWidget {
                             style: TextStyle(
                               color: const Color(0xFF0D1B2A),
                               fontWeight: FontWeight.bold,
-                              fontSize: isSmallScreen ? 14 : 18,
+                              fontSize: isSmallScreen ? 16 : 20,
                             ),
                           ),
                         ),
@@ -226,7 +214,7 @@ class Sidebar extends StatelessWidget {
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w600,
-                                  fontSize: isSmallScreen ? 12 : 14,
+                                  fontSize: isSmallScreen ? 15 : 17,
                                 ),
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -245,7 +233,7 @@ class Sidebar extends StatelessWidget {
                                   Text(
                                     'En ligne',
                                     style: TextStyle(
-                                      fontSize: isSmallScreen ? 9 : 10,
+                                      fontSize: isSmallScreen ? 12 : 13,
                                       color: Colors.green.shade300,
                                       fontWeight: FontWeight.w500,
                                     ),
@@ -260,7 +248,7 @@ class Sidebar extends StatelessWidget {
                                     child: Text(
                                       user?.role ?? 'Rôle',
                                       style: TextStyle(
-                                        fontSize: isSmallScreen ? 8 : 9,
+                                        fontSize: isSmallScreen ? 11 : 12,
                                         color: const Color(0xFFF5D77B),
                                         fontWeight: FontWeight.w500,
                                       ),
@@ -277,7 +265,6 @@ class Sidebar extends StatelessWidget {
                   
                   const SizedBox(height: 10),
                   
-                  // ✅ BOUTON DECONNEXION
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: InkWell(
@@ -298,7 +285,7 @@ class Sidebar extends StatelessWidget {
                             Icon(
                               Icons.logout,
                               color: Colors.red.shade300,
-                              size: 20,
+                              size: 22,
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -306,7 +293,7 @@ class Sidebar extends StatelessWidget {
                                 'Déconnexion',
                                 style: TextStyle(
                                   color: Colors.red.shade300,
-                                  fontSize: isSmallScreen ? 12 : 14,
+                                  fontSize: isSmallScreen ? 15 : 17,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -314,7 +301,7 @@ class Sidebar extends StatelessWidget {
                             Icon(
                               Icons.arrow_forward_ios,
                               color: Colors.red.shade300.withOpacity(0.4),
-                              size: 14,
+                              size: 16,
                             ),
                           ],
                         ),
@@ -376,7 +363,7 @@ class Sidebar extends StatelessWidget {
                   color: isSelected 
                       ? const Color(0xFFD4AF37) 
                       : Colors.white.withOpacity(0.6),
-                  size: isSmallScreen ? 20 : 22,
+                  size: isSmallScreen ? 22 : 24,
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -387,7 +374,7 @@ class Sidebar extends StatelessWidget {
                           ? const Color(0xFFD4AF37) 
                           : Colors.white.withOpacity(0.8),
                       fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                      fontSize: isSmallScreen ? 13 : 14,
+                      fontSize: isSmallScreen ? 16 : 17,
                     ),
                   ),
                 ),
@@ -426,7 +413,7 @@ class Sidebar extends StatelessWidget {
               Text(
                 'Déconnexion',
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 20,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
                 ),
@@ -436,7 +423,7 @@ class Sidebar extends StatelessWidget {
           content: Text(
             'Êtes-vous sûr de vouloir vous déconnecter ?',
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 16,
               color: Colors.white.withOpacity(0.7),
             ),
           ),
@@ -448,6 +435,7 @@ class Sidebar extends StatelessWidget {
                 style: TextStyle(
                   color: Colors.white.withOpacity(0.6),
                   fontWeight: FontWeight.w600,
+                  fontSize: 15,
                 ),
               ),
             ),
@@ -474,7 +462,7 @@ class Sidebar extends StatelessWidget {
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
               ),
-              child: const Text('Déconnecter'),
+              child: const Text('Déconnecter', style: TextStyle(fontSize: 15)),
             ),
           ],
         );

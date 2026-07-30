@@ -32,6 +32,39 @@ class AppColors {
   static const Color gradientStart = bluePrincipal;
   static const Color gradientEnd = orPrincipal;
   
+  // ✅ AJOUTER CES CONSTANTES (MANQUANTES)
+  static const LinearGradient gradientOr = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [orPrincipal, orFonce],
+  );
+  
+  static const LinearGradient gradientBleuFonce = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [bluePrincipal, blueSecondaire, blueMoyen],
+  );
+  
+  static const LinearGradient gradientOrBleu = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [orPrincipal, bluePrincipal],
+  );
+  
+  static BoxShadow shadowOr = BoxShadow(
+    color: orPrincipal.withOpacity(0.3),
+    spreadRadius: 2,
+    blurRadius: 12,
+    offset: const Offset(0, 4),
+  );
+  
+  static BoxShadow shadowBleu = BoxShadow(
+    color: bluePrincipal.withOpacity(0.2),
+    spreadRadius: 2,
+    blurRadius: 12,
+    offset: const Offset(0, 4),
+  );
+  
   // ✅ Compatibilité
   static const Color primary = bluePrincipal;
   static const Color primaryLight = blueClair;
@@ -52,6 +85,7 @@ class AppColors {
   static const Color border = Color(0xFFE5E7EB);
 }
 
+// Le reste du fichier reste identique...
 class AppSpacing {
   static const double xs = 4;
   static const double sm = 8;
@@ -127,12 +161,10 @@ class AppTextStyle {
   );
 }
 
-// ✅ ClipPath pour le haut de la carte
 class TopCurveClipper extends CustomClipper<Path> {
   @override
   Path getClip(Size size) {
     Path path = Path();
-    
     path.lineTo(0, 0);
     path.lineTo(0, size.height);
     path.quadraticBezierTo(
@@ -143,7 +175,6 @@ class TopCurveClipper extends CustomClipper<Path> {
     );
     path.lineTo(size.width, 0);
     path.close();
-    
     return path;
   }
 

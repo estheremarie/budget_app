@@ -41,7 +41,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   void initState() {
     super.initState();
     _animationController = AnimationController(
-      duration: const Duration(milliseconds: 800),
+      duration: const Duration(milliseconds: 1000),
       vsync: this,
     );
     
@@ -49,7 +49,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
     );
     
-    _slideAnimation = Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero).animate(
+    _slideAnimation = Tween<Offset>(begin: const Offset(0, 0.4), end: Offset.zero).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeOutCubic),
     );
     
@@ -90,11 +90,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     });
 
     if (success && mounted) {
-      // ✅ Partager le token avec TOUS les providers
       if (authProvider.token != null && authProvider.token!.isNotEmpty) {
         final token = authProvider.token!;
-        
-        // Partager le token avec tous les providers
         compteProvider.setToken(token);
         transactionProvider.setToken(token);
         dashboardProvider.setToken(token);
@@ -110,7 +107,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('✅ Bienvenue ${authProvider.user?.fullName ?? username} !'),
-          backgroundColor: AppColors.vertPrincipal,
+          backgroundColor: AppColors.orPrincipal,
           duration: const Duration(seconds: 2),
         ),
       );
@@ -159,7 +156,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('✅ Code de recuperation envoye ! Verifiez votre email.'),
-          backgroundColor: AppColors.vertPrincipal,
+          backgroundColor: AppColors.orPrincipal,
           duration: Duration(seconds: 3),
         ),
       );
@@ -222,15 +219,18 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
           ),
           title: Row(
             children: [
-              Icon(Icons.check_circle, color: Colors.green, size: 30),
+              Icon(Icons.check_circle, color: AppColors.success, size: 30),
               const SizedBox(width: 10),
-              const Text('Mot de passe reinitialise !'),
+              Text(
+                'Mot de passe reinitialise !',
+                style: TextStyle(color: AppColors.bluePrincipal, fontSize: 18),
+              ),
             ],
           ),
           content: const Text(
             'Votre mot de passe a ete reinitialise avec succes.\n\n'
             'Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.',
-            style: TextStyle(fontSize: 14),
+            style: TextStyle(fontSize: 16),
           ),
           actions: [
             ElevatedButton(
@@ -247,13 +247,13 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                 });
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.vertPrincipal,
-                foregroundColor: Colors.white,
+                backgroundColor: AppColors.orPrincipal,
+                foregroundColor: AppColors.bluePrincipal,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text('OK'),
+              child: const Text('OK', style: TextStyle(fontSize: 15)),
             ),
           ],
         ),
@@ -279,333 +279,507 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              const Color(0xFF0D1B2A),
-              const Color(0xFF1B2E4A),
-              const Color(0xFF1A2A3A),
-              const Color(0xFF0F1E2F),
+            colors: const [
+              Color(0xFF0F263D),
+              Color(0xFF102A43),
+              Color(0xFF1A3A5C),
+              Color(0xFF0D1F35),
             ],
-            stops: const [0.0, 0.3, 0.7, 1.0],
+            stops: [0.0, 0.3, 0.6, 1.0],
           ),
         ),
-        child: SafeArea(
-          top: false,
-          bottom: false,
-          child: Center(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.symmetric(
-                horizontal: isSmallScreen ? 16 : 24,
-                vertical: 20,
+        child: Stack(
+          children: [
+            Positioned(
+              top: -50,
+              right: -50,
+              child: Container(
+                width: 200,
+                height: 200,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      const Color(0xFFD4AF37).withOpacity(0.08),
+                      const Color(0xFFD4AF37).withOpacity(0.0),
+                    ],
+                    stops: const [0.0, 1.0],
+                  ),
+                ),
               ),
-              child: FadeTransition(
-                opacity: _fadeAnimation,
-                child: SlideTransition(
-                  position: _slideAnimation,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const SizedBox(height: 20),
-                      
-                      // ✅ LOGO SRB - SIMPLE, SANS FORME RONDE, SANS OMBRE
-                      Column(
+            ),
+            Positioned(
+              bottom: 100,
+              left: -80,
+              child: Container(
+                width: 250,
+                height: 250,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      const Color(0xFFD4AF37).withOpacity(0.06),
+                      const Color(0xFFD4AF37).withOpacity(0.0),
+                    ],
+                    stops: const [0.0, 1.0],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 200,
+              left: 20,
+              child: Container(
+                width: 80,
+                height: 2,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      const Color(0xFFD4AF37).withOpacity(0.3),
+                      const Color(0xFFD4AF37).withOpacity(0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 250,
+              right: 30,
+              child: Container(
+                width: 60,
+                height: 1.5,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      const Color(0xFFD4AF37).withOpacity(0.0),
+                      const Color(0xFFD4AF37).withOpacity(0.3),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            
+            SafeArea(
+              top: false,
+              bottom: false,
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isSmallScreen ? 16 : 24,
+                    vertical: 20,
+                  ),
+                  child: FadeTransition(
+                    opacity: _fadeAnimation,
+                    child: SlideTransition(
+                      position: _slideAnimation,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          // Logo simple
-                          Container(
-                            width: isSmallScreen ? 100 : 130,
-                            height: isSmallScreen ? 100 : 130,
-                            child: Image.asset(
-                              'assets/images/SRB.jpg',
-                              fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Container(
-                                  color: Colors.transparent,
-                                  child: Icon(
-                                    Icons.account_balance,
-                                    size: isSmallScreen ? 60 : 80,
-                                    color: const Color(0xFFD4AF37),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
+                          const SizedBox(height: 20),
                           
-                          const SizedBox(height: 16),
-                          
-                          // Titre SRB
-                          Text(
-                            'SERVICE REGIONAL',
-                            style: TextStyle(
-                              fontSize: isSmallScreen ? 16 : 20,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFFD4AF37),
-                              letterSpacing: 2.0,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          Text(
-                            'DU BUDGET',
-                            style: TextStyle(
-                              fontSize: isSmallScreen ? 16 : 20,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFFD4AF37),
-                              letterSpacing: 2.0,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                      
-                      const SizedBox(height: 8),
-                      
-                      // Sous-titre
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFD4AF37).withOpacity(0.10),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          _isForgotPassword 
-                              ? 'Mot de passe oublie' 
-                              : "Systeme d'Execution Budgetaire",
-                          style: TextStyle(
-                            fontSize: isSmallScreen ? 11 : 13,
-                            fontWeight: FontWeight.w500,
-                            color: const Color(0xFFF5D77B),
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                      ),
-                      
-                      const SizedBox(height: 32),
-                      
-                      // CARTE DE CONNEXION
-                      Container(
-                        padding: EdgeInsets.all(isSmallScreen ? 20 : 28),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.95),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: const Color(0xFFD4AF37).withOpacity(0.1),
-                            width: 1,
-                          ),
-                        ),
-                        child: Column(
-                          children: [
-                            // Message d'erreur
-                            if (_errorMessage != null)
+                          Column(
+                            children: [
                               Container(
-                                padding: const EdgeInsets.all(12),
-                                margin: const EdgeInsets.only(bottom: 16),
-                                decoration: BoxDecoration(
-                                  color: AppColors.error.withOpacity(0.08),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: AppColors.error.withOpacity(0.2),
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.error_outline,
-                                      color: AppColors.error,
-                                      size: 18,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        _errorMessage!,
-                                        style: TextStyle(
-                                          color: AppColors.error,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w500,
-                                        ),
+                                width: isSmallScreen ? 90 : 120,
+                                height: isSmallScreen ? 90 : 120,
+                                child: Image.asset(
+                                  'assets/images/SRB.jpg',
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Container(
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: AppColors.orPrincipal.withOpacity(0.1),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            
-                            // MODE CONNEXION
-                            if (!_isForgotPassword) ...[
-                              _buildTextField(
-                                controller: _usernameController,
-                                hintText: "Nom d'utilisateur",
-                                icon: Icons.person_outline,
-                                onSubmitted: (_) => _login(),
-                              ),
-                              const SizedBox(height: 12),
-                              _buildTextField(
-                                controller: _passwordController,
-                                hintText: "Mot de passe",
-                                icon: Icons.lock_outline,
-                                obscureText: _obscurePassword,
-                                onSubmitted: (_) => _login(),
-                                suffixIcon: IconButton(
-                                  icon: Icon(
-                                    _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                                    color: Colors.grey.shade500,
-                                    size: 20,
-                                  ),
-                                  onPressed: () {
-                                    setState(() {
-                                      _obscurePassword = !_obscurePassword;
-                                    });
+                                      child: Icon(
+                                        Icons.account_balance,
+                                        size: isSmallScreen ? 50 : 70,
+                                        color: AppColors.orPrincipal,
+                                      ),
+                                    );
                                   },
                                 ),
                               ),
-                            ],
-                            
-                            // MODE RECUPERATION
-                            if (_isForgotPassword) ...[
-                              if (!_codeSent) ...[
-                                Container(
-                                  padding: const EdgeInsets.all(10),
-                                  margin: const EdgeInsets.only(bottom: 14),
-                                  decoration: BoxDecoration(
-                                    color: Colors.blue.shade50.withOpacity(0.5),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: Colors.blue.shade200.withOpacity(0.3),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.info_outline, color: Colors.blue.shade700, size: 18),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          'Entrez votre email pour recevoir un code de recuperation a 6 chiffres',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: Colors.blue.shade700,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                _buildTextField(
-                                  controller: _emailController,
-                                  hintText: "Adresse email",
-                                  icon: Icons.mail_outline,
-                                  keyboardType: TextInputType.emailAddress,
-                                  onSubmitted: (_) => _sendRecoveryCode(),
-                                ),
-                              ],
                               
-                              if (_codeSent) ...[
-                                Container(
-                                  padding: const EdgeInsets.all(10),
-                                  margin: const EdgeInsets.only(bottom: 14),
-                                  decoration: BoxDecoration(
-                                    color: Colors.green.shade50.withOpacity(0.5),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: Colors.green.shade200.withOpacity(0.3),
+                              const SizedBox(height: 12),
+                              
+                              Text(
+                                'SERVICE REGIONAL',
+                                style: TextStyle(
+                                  fontSize: isSmallScreen ? 20 : 24,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.orPrincipal,
+                                  letterSpacing: 3.0,
+                                  shadows: [
+                                    Shadow(
+                                      color: AppColors.orPrincipal.withOpacity(0.3),
+                                      blurRadius: 10,
                                     ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.check_circle, color: Colors.green.shade700, size: 18),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          'Un code a 6 chiffres a ete envoye a votre email',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: Colors.green.shade700,
-                                          ),
-                                        ),
-                                      ),
+                                  ],
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              Text(
+                                'DU BUDGET',
+                                style: TextStyle(
+                                  fontSize: isSmallScreen ? 20 : 24,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.orPrincipal,
+                                  letterSpacing: 3.0,
+                                  shadows: [
+                                    Shadow(
+                                      color: AppColors.orPrincipal.withOpacity(0.3),
+                                      blurRadius: 10,
+                                    ),
+                                  ],
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              
+                              const SizedBox(height: 6),
+                              
+                              Container(
+                                width: isSmallScreen ? 80 : 120,
+                                height: 2,
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Colors.transparent,
+                                      AppColors.orPrincipal.withOpacity(0.6),
+                                      Colors.transparent,
                                     ],
                                   ),
                                 ),
-                                _buildTextField(
-                                  controller: _codeController,
-                                  hintText: "Code a 6 chiffres",
-                                  icon: Icons.security,
-                                  keyboardType: TextInputType.number,
-                                  maxLength: 6,
-                                  textAlign: TextAlign.center,
-                                  onSubmitted: (_) => _verifyCodeAndResetPassword(),
+                              ),
+                              
+                              const SizedBox(height: 6),
+                              
+                              Text(
+                                _isForgotPassword 
+                                    ? 'Mot de passe oublie' 
+                                    : "Systeme d'Execution Budgetaire",
+                                style: TextStyle(
+                                  fontSize: isSmallScreen ? 14 : 16,
+                                  fontWeight: FontWeight.w400,
+                                  color: Colors.white.withOpacity(0.7),
+                                  letterSpacing: 1.0,
                                 ),
-                                const SizedBox(height: 12),
-                                _buildTextField(
-                                  controller: _newPasswordController,
-                                  hintText: "Nouveau mot de passe (min 6 caracteres)",
-                                  icon: Icons.lock_outline,
-                                  obscureText: true,
-                                  onSubmitted: (_) => _verifyCodeAndResetPassword(),
+                              ),
+                            ],
+                          ),
+                          
+                          const SizedBox(height: 28),
+                          
+                          Container(
+                            padding: EdgeInsets.all(isSmallScreen ? 20 : 28),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8F9FA),
+                              borderRadius: BorderRadius.circular(24),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.15),
+                                  spreadRadius: 5,
+                                  blurRadius: 30,
+                                  offset: const Offset(0, 10),
                                 ),
-                                const SizedBox(height: 12),
-                                _buildTextField(
-                                  controller: _confirmPasswordController,
-                                  hintText: "Confirmer le mot de passe",
-                                  icon: Icons.lock_outline,
-                                  obscureText: true,
-                                  onSubmitted: (_) => _verifyCodeAndResetPassword(),
+                                BoxShadow(
+                                  color: AppColors.orPrincipal.withOpacity(0.05),
+                                  spreadRadius: 10,
+                                  blurRadius: 40,
+                                  offset: const Offset(0, 15),
                                 ),
                               ],
-                            ],
-                            
-                            const SizedBox(height: 18),
-                            
-                            // OPTIONS
-                            if (!_isForgotPassword) ...[
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Flexible(
+                              border: Border.all(
+                                color: AppColors.orPrincipal.withOpacity(0.1),
+                                width: 1,
+                              ),
+                            ),
+                            child: Column(
+                              children: [
+                                if (_errorMessage != null)
+                                  Container(
+                                    padding: const EdgeInsets.all(12),
+                                    margin: const EdgeInsets.only(bottom: 16),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.error.withOpacity(0.08),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: AppColors.error.withOpacity(0.2),
+                                      ),
+                                    ),
                                     child: Row(
-                                      mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        SizedBox(
-                                          width: 18,
-                                          height: 18,
-                                          child: Checkbox(
-                                            value: _rememberMe,
-                                            onChanged: (value) {
-                                              setState(() {
-                                                _rememberMe = value ?? false;
-                                              });
-                                            },
-                                            activeColor: const Color(0xFFD4AF37),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius: BorderRadius.circular(4),
-                                            ),
-                                          ),
+                                        Icon(
+                                          Icons.error_outline,
+                                          color: AppColors.error,
+                                          size: 20,
                                         ),
-                                        const SizedBox(width: 4),
-                                        Flexible(
-                                          child: GestureDetector(
-                                            onTap: () {
-                                              setState(() {
-                                                _rememberMe = !_rememberMe;
-                                              });
-                                            },
-                                            child: Text(
-                                              'Se souvenir de moi',
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                color: _rememberMe 
-                                                    ? const Color(0xFFD4AF37) 
-                                                    : Colors.grey.shade600,
-                                                fontWeight: _rememberMe 
-                                                    ? FontWeight.w600 
-                                                    : FontWeight.normal,
-                                              ),
-                                              overflow: TextOverflow.ellipsis,
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            _errorMessage!,
+                                            style: TextStyle(
+                                              color: AppColors.error,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w500,
                                             ),
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
+                                
+                                if (!_isForgotPassword) ...[
+                                  _buildTextField(
+                                    controller: _usernameController,
+                                    hintText: "Nom d'utilisateur",
+                                    icon: Icons.person_outline,
+                                    onSubmitted: (_) => _login(),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  _buildTextField(
+                                    controller: _passwordController,
+                                    hintText: "Mot de passe",
+                                    icon: Icons.lock_outline,
+                                    obscureText: _obscurePassword,
+                                    onSubmitted: (_) => _login(),
+                                    suffixIcon: IconButton(
+                                      icon: Icon(
+                                        _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                                        color: Colors.grey.shade400,
+                                        size: 22,
+                                      ),
+                                      onPressed: () {
+                                        setState(() {
+                                          _obscurePassword = !_obscurePassword;
+                                        });
+                                      },
+                                    ),
+                                  ),
+                                ],
+                                
+                                if (_isForgotPassword) ...[
+                                  if (!_codeSent) ...[
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      margin: const EdgeInsets.only(bottom: 14),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.orPrincipal.withOpacity(0.06),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: AppColors.orPrincipal.withOpacity(0.15),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.info_outline, color: AppColors.orPrincipal, size: 20),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              'Entrez votre email pour recevoir un code de recuperation a 6 chiffres',
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                color: AppColors.bluePrincipal,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    _buildTextField(
+                                      controller: _emailController,
+                                      hintText: "Adresse email",
+                                      icon: Icons.mail_outline,
+                                      keyboardType: TextInputType.emailAddress,
+                                      onSubmitted: (_) => _sendRecoveryCode(),
+                                    ),
+                                  ],
+                                  
+                                  if (_codeSent) ...[
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      margin: const EdgeInsets.only(bottom: 14),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.success.withOpacity(0.08),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: AppColors.success.withOpacity(0.2),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.check_circle, color: AppColors.success, size: 20),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              'Un code a 6 chiffres a ete envoye a votre email',
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                color: AppColors.success,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    _buildTextField(
+                                      controller: _codeController,
+                                      hintText: "Code a 6 chiffres",
+                                      icon: Icons.security,
+                                      keyboardType: TextInputType.number,
+                                      maxLength: 6,
+                                      textAlign: TextAlign.center,
+                                      onSubmitted: (_) => _verifyCodeAndResetPassword(),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _buildTextField(
+                                      controller: _newPasswordController,
+                                      hintText: "Nouveau mot de passe (min 6 caracteres)",
+                                      icon: Icons.lock_outline,
+                                      obscureText: true,
+                                      onSubmitted: (_) => _verifyCodeAndResetPassword(),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _buildTextField(
+                                      controller: _confirmPasswordController,
+                                      hintText: "Confirmer le mot de passe",
+                                      icon: Icons.lock_outline,
+                                      obscureText: true,
+                                      onSubmitted: (_) => _verifyCodeAndResetPassword(),
+                                    ),
+                                  ],
+                                ],
+                                
+                                const SizedBox(height: 18),
+                                
+                                if (!_isForgotPassword) ...[
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Flexible(
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            SizedBox(
+                                              width: 20,
+                                              height: 20,
+                                              child: Checkbox(
+                                                value: _rememberMe,
+                                                onChanged: (value) {
+                                                  setState(() {
+                                                    _rememberMe = value ?? false;
+                                                  });
+                                                },
+                                                activeColor: AppColors.orPrincipal,
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius: BorderRadius.circular(4),
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Flexible(
+                                              child: GestureDetector(
+                                                onTap: () {
+                                                  setState(() {
+                                                    _rememberMe = !_rememberMe;
+                                                  });
+                                                },
+                                                child: Text(
+                                                  'Se souvenir de moi',
+                                                  style: TextStyle(
+                                                    fontSize: 14,
+                                                    color: _rememberMe 
+                                                        ? AppColors.orPrincipal 
+                                                        : Colors.grey.shade600,
+                                                    fontWeight: _rememberMe 
+                                                        ? FontWeight.w600 
+                                                        : FontWeight.normal,
+                                                  ),
+                                                  overflow: TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      TextButton(
+                                        onPressed: () {
+                                          setState(() {
+                                            _isForgotPassword = true;
+                                            _codeSent = false;
+                                            _errorMessage = null;
+                                            _emailController.clear();
+                                            _codeController.clear();
+                                            _newPasswordController.clear();
+                                            _confirmPasswordController.clear();
+                                          });
+                                        },
+                                        style: TextButton.styleFrom(
+                                          padding: EdgeInsets.zero,
+                                          minimumSize: const Size(50, 30),
+                                        ),
+                                        child: Text(
+                                          'Mot de passe oublie ?',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: AppColors.orPrincipal,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 18),
+                                ],
+                                
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton(
+                                    onPressed: _isLoading 
+                                        ? null 
+                                        : (_isForgotPassword 
+                                            ? (_codeSent ? _verifyCodeAndResetPassword : _sendRecoveryCode)
+                                            : _login),
+                                    style: ElevatedButton.styleFrom(
+                                      elevation: 4,
+                                      minimumSize: const Size(double.infinity, 50),
+                                      backgroundColor: AppColors.orPrincipal,
+                                      foregroundColor: AppColors.bluePrincipal,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      disabledBackgroundColor: AppColors.orPrincipal.withOpacity(0.5),
+                                      shadowColor: AppColors.orPrincipal.withOpacity(0.3),
+                                    ),
+                                    child: _isLoading
+                                        ? const SizedBox(
+                                            height: 22,
+                                            width: 22,
+                                            child: CircularProgressIndicator(
+                                              color: AppColors.bluePrincipal,
+                                              strokeWidth: 2.5,
+                                            ),
+                                          )
+                                        : Text(
+                                            _isForgotPassword 
+                                                ? (_codeSent ? "REINITIALISER" : "ENVOYER LE CODE")
+                                                : "SE CONNECTER",
+                                            style: const TextStyle(
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.bold,
+                                              color: AppColors.bluePrincipal,
+                                              letterSpacing: 1.5,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                                
+                                if (_isForgotPassword) ...[
+                                  const SizedBox(height: 8),
                                   TextButton(
                                     onPressed: () {
                                       setState(() {
-                                        _isForgotPassword = true;
+                                        _isForgotPassword = false;
                                         _codeSent = false;
                                         _errorMessage = null;
                                         _emailController.clear();
@@ -614,160 +788,95 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                         _confirmPasswordController.clear();
                                       });
                                     },
-                                    style: TextButton.styleFrom(
-                                      padding: EdgeInsets.zero,
-                                      minimumSize: const Size(50, 30),
-                                    ),
-                                    child: Text(
-                                      'Mot de passe oublie ?',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: const Color(0xFFD4AF37),
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.arrow_back,
+                                          color: AppColors.orPrincipal,
+                                          size: 18,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'Retour a la connexion',
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: AppColors.orPrincipal,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
-                              ),
-                              const SizedBox(height: 18),
-                            ],
-                            
-                            // BOUTON PRINCIPAL
-                            SizedBox(
-                              width: double.infinity,
-                              child: ElevatedButton(
-                                onPressed: _isLoading 
-                                    ? null 
-                                    : (_isForgotPassword 
-                                        ? (_codeSent ? _verifyCodeAndResetPassword : _sendRecoveryCode)
-                                        : _login),
-                                style: ElevatedButton.styleFrom(
-                                  elevation: 0,
-                                  minimumSize: const Size(double.infinity, 48),
-                                  backgroundColor: const Color(0xFFD4AF37),
-                                  foregroundColor: const Color(0xFF0D1B2A),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  disabledBackgroundColor: const Color(0xFFD4AF37).withOpacity(0.5),
-                                ),
-                                child: _isLoading
-                                    ? const SizedBox(
-                                        height: 22,
-                                        width: 22,
-                                        child: CircularProgressIndicator(
-                                          color: Color(0xFF0D1B2A),
-                                          strokeWidth: 2.5,
-                                        ),
-                                      )
-                                    : Text(
-                                        _isForgotPassword 
-                                            ? (_codeSent ? "REINITIALISER" : "ENVOYER LE CODE")
-                                            : "SE CONNECTER",
-                                        style: const TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold,
-                                          color: Color(0xFF0D1B2A),
-                                          letterSpacing: 0.5,
+                                
+                                const SizedBox(height: 16),
+                                
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Container(
+                                        height: 1,
+                                        color: Colors.grey.shade300,
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                                      child: Text(
+                                        'OU',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.grey.shade400,
+                                          letterSpacing: 1.0,
                                         ),
                                       ),
-                              ),
-                            ),
-                            
-                            // BOUTON RETOUR
-                            if (_isForgotPassword) ...[
-                              const SizedBox(height: 8),
-                              TextButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _isForgotPassword = false;
-                                    _codeSent = false;
-                                    _errorMessage = null;
-                                    _emailController.clear();
-                                    _codeController.clear();
-                                    _newPasswordController.clear();
-                                    _confirmPasswordController.clear();
-                                  });
-                                },
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.arrow_back,
-                                      color: const Color(0xFFD4AF37),
-                                      size: 16,
                                     ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Retour a la connexion',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: const Color(0xFFD4AF37),
-                                        fontWeight: FontWeight.w600,
+                                    Expanded(
+                                      child: Container(
+                                        height: 1,
+                                        color: Colors.grey.shade300,
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
-                            ],
-                            
-                            const SizedBox(height: 16),
-                            
-                            // SEPARATEUR
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Container(
-                                    height: 1,
-                                    color: Colors.grey.shade200,
-                                  ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                                  child: Text(
-                                    'OU',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.grey.shade400,
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: Container(
-                                    height: 1,
-                                    color: Colors.grey.shade200,
-                                  ),
-                                ),
+                                
+                                const SizedBox(height: 16),
+                                
+                                _buildGoogleButton(),
                               ],
                             ),
-                            
-                            const SizedBox(height: 16),
-                            
-                            // BOUTON GOOGLE
-                            _buildGoogleButton(),
-                          ],
-                        ),
+                          ),
+                          
+                          const SizedBox(height: 24),
+                          
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.security,
+                                size: 14,
+                                color: Colors.white.withOpacity(0.3),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                '© 2026 SRB - Tous droits reserves',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.white.withOpacity(0.3),
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      
-                      const SizedBox(height: 24),
-                      
-                      // PIED DE PAGE
-                      Text(
-                        '© 2026 SRB - Tous droits reserves',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.white.withOpacity(0.3),
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -788,8 +897,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       controller: controller,
       obscureText: obscureText,
       style: const TextStyle(
-        fontSize: 14,
-        color: Colors.black87,
+        fontSize: 16,
+        color: AppColors.bluePrincipal,
       ),
       keyboardType: keyboardType,
       maxLength: maxLength,
@@ -798,32 +907,32 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       decoration: InputDecoration(
         hintText: hintText,
         hintStyle: TextStyle(
-          fontSize: 13,
+          fontSize: 15,
           color: Colors.grey.shade400,
         ),
         prefixIcon: Icon(
           icon,
-          color: const Color(0xFFD4AF37),
-          size: 20,
+          color: AppColors.orPrincipal,
+          size: 22,
         ),
         suffixIcon: suffixIcon,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: const Color(0xFFD4AF37),
+          borderSide: const BorderSide(
+            color: AppColors.orPrincipal,
             width: 2,
           ),
         ),
         filled: true,
-        fillColor: Colors.grey.shade50,
+        fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
@@ -837,10 +946,11 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: Colors.grey.shade200,
+          color: Colors.grey.shade300,
+          width: 1.5,
         ),
       ),
       child: Material(
@@ -850,7 +960,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('🔄 Connexion Google'),
-                backgroundColor: Color(0xFFD4AF37),
+                backgroundColor: AppColors.orPrincipal,
               ),
             );
           },
@@ -861,8 +971,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 SizedBox(
-                  width: 24,
-                  height: 24,
+                  width: 26,
+                  height: 26,
                   child: CustomPaint(
                     painter: GoogleIconPainter(),
                   ),
@@ -871,7 +981,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                 Text(
                   'Continuer avec Google',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: Colors.grey.shade700,
                   ),
@@ -885,7 +995,6 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   }
 }
 
-// CustomPainter Google
 class GoogleIconPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
