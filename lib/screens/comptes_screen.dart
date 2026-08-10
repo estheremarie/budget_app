@@ -14,10 +14,11 @@ class ComptesScreen extends StatefulWidget {
   State<ComptesScreen> createState() => _ComptesScreenState();
 }
 
-class _ComptesScreenState extends State<ComptesScreen> {
+class _ComptesScreenState extends State<ComptesScreen>
+    with SingleTickerProviderStateMixin {
   String _selectedAnnee = '2026';
   final List<String> _annees = ['2026'];
-  
+
   final TextEditingController _numController = TextEditingController();
   final TextEditingController _nomController = TextEditingController();
   final TextEditingController _creditInitialController = TextEditingController();
@@ -31,25 +32,29 @@ class _ComptesScreenState extends State<ComptesScreen> {
   final TextEditingController _editTauxController = TextEditingController();
 
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  
+
   int _footerIndex = 1;
+  late AnimationController _animationController;
+  late Animation<double> _fadeAnimation;
 
   @override
   void initState() {
     super.initState();
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 600),
+      vsync: this,
+    );
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadData();
     });
   }
 
-  Future<void> _loadData() async {
-    final provider = context.read<CompteProvider>();
-    await provider.loadComptes(annee: _selectedAnnee);
-    await provider.loadStats();
-  }
-
   @override
   void dispose() {
+    _animationController.dispose();
     _numController.dispose();
     _nomController.dispose();
     _creditInitialController.dispose();
@@ -60,6 +65,15 @@ class _ComptesScreenState extends State<ComptesScreen> {
     _editCreditActuelController.dispose();
     _editTauxController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadData() async {
+    final provider = context.read<CompteProvider>();
+    await provider.loadComptes(annee: _selectedAnnee);
+    await provider.loadStats();
+    if (mounted) {
+      _animationController.forward();
+    }
   }
 
   @override
@@ -105,7 +119,6 @@ class _ComptesScreenState extends State<ComptesScreen> {
           ],
         ),
         actions: [
-          // ✅ ICÔNE NOTIFICATIONS SANS BADGE ROUGE
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
@@ -136,7 +149,8 @@ class _ComptesScreenState extends State<ComptesScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.account_balance, size: 64, color: AppColors.textSecondary),
+                            Icon(Icons.account_balance,
+                                size: 64, color: AppColors.textSecondary),
                             SizedBox(height: 16),
                             Text(
                               'Aucun compte trouve',
@@ -148,9 +162,12 @@ class _ComptesScreenState extends State<ComptesScreen> {
                           ],
                         ),
                       )
-                    : isSmallScreen 
-                        ? _buildMobileList(provider.comptes)
-                        : _buildDesktopTable(provider.comptes),
+                    : FadeTransition(
+                        opacity: _fadeAnimation,
+                        child: isSmallScreen
+                            ? _buildMobileList(provider.comptes)
+                            : _buildDesktopTable(provider.comptes),
+                      ),
           ),
           _buildCustomFooter(isSmallScreen),
         ],
@@ -189,7 +206,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
           setState(() {
             _footerIndex = index;
           });
-          
+
           if (index == 0) {
             Navigator.pushReplacement(
               context,
@@ -231,7 +248,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
 
   Widget _buildFilters(bool isSmallScreen) {
     final provider = context.watch<CompteProvider>();
-    
+
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: isSmallScreen ? 12 : 20,
@@ -268,7 +285,8 @@ class _ComptesScreenState extends State<ComptesScreen> {
                 ),
                 child: DropdownButton<String>(
                   value: _selectedAnnee,
-                  icon: Icon(Icons.arrow_drop_down, color: AppColors.orPrincipal, size: 18),
+                  icon: Icon(Icons.arrow_drop_down,
+                      color: AppColors.orPrincipal, size: 18),
                   underline: const SizedBox(),
                   isDense: true,
                   style: TextStyle(
@@ -303,13 +321,22 @@ class _ComptesScreenState extends State<ComptesScreen> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
+                  elevation: 2,
+                  shadowColor: AppColors.orPrincipal.withOpacity(0.3),
                 ),
-                child: Text(
-                  isSmallScreen ? 'Init' : 'Initialiser',
-                  style: TextStyle(
-                    fontSize: isSmallScreen ? 13 : 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.add, size: isSmallScreen ? 18 : 20),
+                    const SizedBox(width: 4),
+                    Text(
+                      isSmallScreen ? 'Init' : 'Initialiser',
+                      style: TextStyle(
+                        fontSize: isSmallScreen ? 13 : 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -350,35 +377,50 @@ class _ComptesScreenState extends State<ComptesScreen> {
         child: DataTable(
           columnSpacing: 16,
           headingRowColor: MaterialStateProperty.resolveWith(
-            (states) => AppColors.orPrincipal.withOpacity(0.15),
+            (states) => AppColors.orPrincipal.withOpacity(0.12),
           ),
           headingTextStyle: const TextStyle(
             fontWeight: FontWeight.w700,
             color: AppColors.bluePrincipal,
             fontSize: 15,
           ),
+          dataRowColor: MaterialStateProperty.resolveWith(
+            (states) => Colors.white,
+          ),
           columns: const [
-            DataColumn(label: Text('N°', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
-            DataColumn(label: Text('COMPTE', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
-            DataColumn(label: Text('CREDIT INITIAL', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
-            DataColumn(label: Text('CREDIT ACTUEL', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
-            DataColumn(label: Text('TAUX', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
-            DataColumn(label: Text('ACTIONS', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
+            DataColumn(label: Text('N°',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
+            DataColumn(label: Text('COMPTE',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
+            DataColumn(label: Text('CREDIT INITIAL',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
+            DataColumn(label: Text('CREDIT ACTUEL',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
+            DataColumn(label: Text('TAUX',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
+            DataColumn(label: Text('ACTIONS',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
           ],
           rows: comptes.asMap().entries.map((entry) {
             final index = entry.key;
             final compte = entry.value;
             final int id = compte['id'] ?? index + 1;
-            
-            final String numCompte = compte['num_compte']?.toString() ?? compte['num']?.toString() ?? 'N/A';
-            final String nomCompte = compte['nom_compte']?.toString() ?? compte['nom']?.toString() ?? 'Sans nom';
+
+            final String numCompte = compte['num_compte']?.toString() ??
+                compte['num']?.toString() ??
+                'N/A';
+            final String nomCompte = compte['nom_compte']?.toString() ??
+                compte['nom']?.toString() ??
+                'Sans nom';
             final double creditInitial = _toDouble(compte['credit_initial']);
             final double creditActuel = _toDouble(compte['credit_actuel']);
             final double taux = _toDouble(compte['taux_global'] ?? compte['taux']);
-            
+
             return DataRow(
               color: MaterialStateProperty.resolveWith(
-                (states) => index % 2 == 0 ? AppColors.orPrincipal.withOpacity(0.05) : Colors.white,
+                (states) => index % 2 == 0
+                    ? AppColors.orPrincipal.withOpacity(0.04)
+                    : Colors.white,
               ),
               cells: [
                 DataCell(
@@ -431,18 +473,21 @@ class _ComptesScreenState extends State<ComptesScreen> {
                         Icons.trending_up,
                         Colors.blue,
                         () => _showTrimestreDialog(compte),
+                        tooltip: 'Voir les détails trimestriels',
                       ),
                       const SizedBox(width: 4),
                       _buildActionButton(
                         Icons.edit,
                         AppColors.orPrincipal,
                         () => _showModifierDialog(compte),
+                        tooltip: 'Modifier le compte',
                       ),
                       const SizedBox(width: 4),
                       _buildActionButton(
                         Icons.delete_outline,
                         AppColors.error,
                         () => _showDeleteDialog(id, compte),
+                        tooltip: 'Supprimer le compte',
                       ),
                     ],
                   ),
@@ -462,13 +507,21 @@ class _ComptesScreenState extends State<ComptesScreen> {
       itemBuilder: (context, index) {
         final compte = comptes[index];
         final int id = compte['id'] ?? index + 1;
-        
-        final String numCompte = compte['num_compte']?.toString() ?? compte['num']?.toString() ?? 'N/A';
-        final String nomCompte = compte['nom_compte']?.toString() ?? compte['nom']?.toString() ?? 'Sans nom';
+
+        final String numCompte = compte['num_compte']?.toString() ??
+            compte['num']?.toString() ??
+            'N/A';
+        final String nomCompte = compte['nom_compte']?.toString() ??
+            compte['nom']?.toString() ??
+            'Sans nom';
         final double creditInitial = _toDouble(compte['credit_initial']);
         final double creditActuel = _toDouble(compte['credit_actuel']);
         final double taux = _toDouble(compte['taux_global'] ?? compte['taux']);
-        
+        final double consomme = creditInitial - creditActuel;
+        final double pourcentageConsomme = creditInitial > 0
+            ? (consomme / creditInitial) * 100
+            : 0;
+
         return Container(
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.all(12),
@@ -575,27 +628,73 @@ class _ComptesScreenState extends State<ComptesScreen> {
                       ],
                     ),
                   ),
-                  Row(
-                    children: [
-                      _buildActionButton(
-                        Icons.trending_up,
-                        Colors.blue,
-                        () => _showTrimestreDialog(compte),
-                        small: true,
-                      ),
-                      _buildActionButton(
-                        Icons.edit,
-                        AppColors.orPrincipal,
-                        () => _showModifierDialog(compte),
-                        small: true,
-                      ),
-                      _buildActionButton(
-                        Icons.delete_outline,
-                        AppColors.error,
-                        () => _showDeleteDialog(id, compte),
-                        small: true,
-                      ),
-                    ],
+                ],
+              ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: pourcentageConsomme / 100,
+                  backgroundColor: Colors.grey.shade200,
+                  color: pourcentageConsomme > 80
+                      ? AppColors.error
+                      : pourcentageConsomme > 50
+                          ? Colors.orange
+                          : AppColors.orPrincipal,
+                  minHeight: 6,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Consommé: ${_formatAmount(consomme)}',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                  Text(
+                    '${pourcentageConsomme.toStringAsFixed(1)}%',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: pourcentageConsomme > 80
+                          ? AppColors.error
+                          : pourcentageConsomme > 50
+                              ? Colors.orange
+                              : AppColors.orPrincipal,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  _buildActionButton(
+                    Icons.trending_up,
+                    Colors.blue,
+                    () => _showTrimestreDialog(compte),
+                    tooltip: 'Détails trimestriels',
+                    small: true,
+                  ),
+                  const SizedBox(width: 4),
+                  _buildActionButton(
+                    Icons.edit,
+                    AppColors.orPrincipal,
+                    () => _showModifierDialog(compte),
+                    tooltip: 'Modifier',
+                    small: true,
+                  ),
+                  const SizedBox(width: 4),
+                  _buildActionButton(
+                    Icons.delete_outline,
+                    AppColors.error,
+                    () => _showDeleteDialog(id, compte),
+                    tooltip: 'Supprimer',
+                    small: true,
                   ),
                 ],
               ),
@@ -619,47 +718,64 @@ class _ComptesScreenState extends State<ComptesScreen> {
 
   Widget _buildTauxChip(double taux) {
     Color color;
-    if (taux > 30) { color = AppColors.error; }
-    else if (taux > 20) { color = Colors.orange; }
-    else if (taux > 10) { color = AppColors.orPrincipal; }
-    else if (taux > 0) { color = AppColors.bluePrincipal; }
-    else { color = Colors.grey; }
-    
+    if (taux > 30) {
+      color = AppColors.error;
+    } else if (taux > 20) {
+      color = Colors.orange;
+    } else if (taux > 10) {
+      color = AppColors.orPrincipal;
+    } else if (taux > 0) {
+      color = AppColors.bluePrincipal;
+    } else {
+      color = Colors.grey;
+    }
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: color.withOpacity(0.2)),
       ),
-      child: Text(
-        '${taux.toStringAsFixed(1)}%',
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w600,
-          fontSize: 13,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.percent, size: 14, color: color),
+          const SizedBox(width: 4),
+          Text(
+            '${taux.toStringAsFixed(1)}%',
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildActionButton(IconData icon, Color color, VoidCallback onPressed, {bool small = false}) {
+  Widget _buildActionButton(IconData icon, Color color, VoidCallback onPressed,
+      {bool small = false, String? tooltip}) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(6),
-        child: Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: color.withOpacity(0.2)),
-          ),
-          child: Icon(
-            icon,
-            size: small ? 16 : 20,
-            color: color,
+        borderRadius: BorderRadius.circular(8),
+        child: Tooltip(
+          message: tooltip ?? '',
+          child: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: color.withOpacity(0.2)),
+            ),
+            child: Icon(
+              icon,
+              size: small ? 18 : 22,
+              color: color,
+            ),
           ),
         ),
       ),
@@ -693,7 +809,8 @@ class _ComptesScreenState extends State<ComptesScreen> {
                         gradient: AppColors.gradientOr,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.account_balance_wallet, color: AppColors.bluePrincipal, size: 28),
+                      child: const Icon(Icons.account_balance_wallet,
+                          color: AppColors.bluePrincipal, size: 28),
                     ),
                     const SizedBox(width: 16),
                     const Column(
@@ -701,30 +818,46 @@ class _ComptesScreenState extends State<ComptesScreen> {
                       children: [
                         Text(
                           'Initialiser un compte',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.bluePrincipal),
+                          style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.bluePrincipal),
                         ),
                         Text(
                           'Remplissez les informations',
-                          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                          style: TextStyle(
+                              fontSize: 13, color: AppColors.textSecondary),
                         ),
                       ],
                     ),
                   ],
                 ),
                 const Divider(height: 24, color: AppColors.orPrincipal),
-                _buildFormField(_numController, 'Numero de compte', Icons.numbers, hint: 'ex: 6561'),
+                _buildFormField(_numController, 'Numero de compte', Icons.numbers,
+                    hint: 'ex: 6561'),
                 const SizedBox(height: 16),
-                _buildFormField(_nomController, 'Nom du compte', Icons.account_balance, hint: 'ex: Frais de transport'),
+                _buildFormField(_nomController, 'Nom du compte',
+                    Icons.account_balance,
+                    hint: 'ex: Frais de transport'),
                 const SizedBox(height: 16),
-                _buildFormField(_creditInitialController, 'Credit initial (Ar)', Icons.attach_money, hint: 'ex: 500000', isCurrency: true),
+                _buildFormField(
+                    _creditInitialController, 'Credit initial (Ar)',
+                    Icons.attach_money,
+                    hint: 'ex: 500000', isCurrency: true),
                 const SizedBox(height: 16),
-                _buildFormField(_creditActuelController, 'Credit actuel (Ar)', Icons.money_off, hint: 'ex: 325000', isCurrency: true),
+                _buildFormField(
+                    _creditActuelController, 'Credit actuel (Ar)',
+                    Icons.money_off,
+                    hint: 'ex: 325000', isCurrency: true),
                 const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [AppColors.bluePrincipal.withOpacity(0.05), AppColors.orPrincipal.withOpacity(0.05)],
+                      colors: [
+                        AppColors.bluePrincipal.withOpacity(0.05),
+                        AppColors.orPrincipal.withOpacity(0.05)
+                      ],
                     ),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
@@ -733,7 +866,8 @@ class _ComptesScreenState extends State<ComptesScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.info_outline, color: AppColors.orPrincipal, size: 18),
+                      Icon(Icons.info_outline,
+                          color: AppColors.orPrincipal, size: 18),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -753,7 +887,8 @@ class _ComptesScreenState extends State<ComptesScreen> {
                   children: [
                     TextButton(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Annuler', style: TextStyle(color: Colors.grey, fontSize: 14)),
+                      child: const Text('Annuler',
+                          style: TextStyle(color: Colors.grey, fontSize: 14)),
                     ),
                     const SizedBox(width: 12),
                     ElevatedButton.icon(
@@ -763,8 +898,10 @@ class _ComptesScreenState extends State<ComptesScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.orPrincipal,
                         foregroundColor: AppColors.bluePrincipal,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 12),
                       ),
                     ),
                   ],
@@ -778,11 +915,18 @@ class _ComptesScreenState extends State<ComptesScreen> {
   }
 
   void _showModifierDialog(Map<String, dynamic> compte) {
-    _editNumController.text = compte['num_compte']?.toString() ?? compte['num']?.toString() ?? '';
-    _editNomController.text = compte['nom_compte']?.toString() ?? compte['nom']?.toString() ?? '';
-    _editCreditInitialController.text = _toDouble(compte['credit_initial']).toString();
-    _editCreditActuelController.text = _toDouble(compte['credit_actuel']).toString();
-    _editTauxController.text = _toDouble(compte['taux_global'] ?? compte['taux']).toString();
+    _editNumController.text = compte['num_compte']?.toString() ??
+        compte['num']?.toString() ??
+        '';
+    _editNomController.text = compte['nom_compte']?.toString() ??
+        compte['nom']?.toString() ??
+        '';
+    _editCreditInitialController.text =
+        _toDouble(compte['credit_initial']).toString();
+    _editCreditActuelController.text =
+        _toDouble(compte['credit_actuel']).toString();
+    _editTauxController.text =
+        _toDouble(compte['taux_global'] ?? compte['taux']).toString();
 
     final int id = compte['id'] ?? 0;
 
@@ -805,7 +949,8 @@ class _ComptesScreenState extends State<ComptesScreen> {
                       gradient: AppColors.gradientOr,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.edit, color: AppColors.bluePrincipal, size: 28),
+                    child: const Icon(Icons.edit,
+                        color: AppColors.bluePrincipal, size: 28),
                   ),
                   const SizedBox(width: 16),
                   const Column(
@@ -813,33 +958,50 @@ class _ComptesScreenState extends State<ComptesScreen> {
                     children: [
                       Text(
                         'Modifier le compte',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.bluePrincipal),
+                        style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.bluePrincipal),
                       ),
                       Text(
                         'Mettez a jour les informations',
-                        style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                        style: TextStyle(
+                            fontSize: 13, color: AppColors.textSecondary),
                       ),
                     ],
                   ),
                 ],
               ),
               const Divider(height: 24, color: AppColors.orPrincipal),
-              _buildFormField(_editNumController, 'Numero de compte', Icons.numbers, hint: '', enabled: false),
+              _buildFormField(_editNumController, 'Numero de compte',
+                  Icons.numbers,
+                  hint: '', enabled: false),
               const SizedBox(height: 16),
-              _buildFormField(_editNomController, 'Nom du compte', Icons.account_balance, hint: ''),
+              _buildFormField(_editNomController, 'Nom du compte',
+                  Icons.account_balance,
+                  hint: ''),
               const SizedBox(height: 16),
-              _buildFormField(_editCreditInitialController, 'Credit initial (Ar)', Icons.attach_money, hint: '', isCurrency: true),
+              _buildFormField(
+                  _editCreditInitialController, 'Credit initial (Ar)',
+                  Icons.attach_money,
+                  hint: '', isCurrency: true),
               const SizedBox(height: 16),
-              _buildFormField(_editCreditActuelController, 'Credit actuel (Ar)', Icons.money_off, hint: '', isCurrency: true),
+              _buildFormField(
+                  _editCreditActuelController, 'Credit actuel (Ar)',
+                  Icons.money_off,
+                  hint: '', isCurrency: true),
               const SizedBox(height: 16),
-              _buildFormField(_editTauxController, 'Taux de regulation (%)', Icons.percent, hint: ''),
+              _buildFormField(_editTauxController, 'Taux de regulation (%)',
+                  Icons.percent,
+                  hint: '', enabled: false),
               const SizedBox(height: 24),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Annuler', style: TextStyle(color: Colors.grey, fontSize: 14)),
+                    child: const Text('Annuler',
+                        style: TextStyle(color: Colors.grey, fontSize: 14)),
                   ),
                   const SizedBox(width: 12),
                   ElevatedButton.icon(
@@ -849,8 +1011,10 @@ class _ComptesScreenState extends State<ComptesScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.orPrincipal,
                       foregroundColor: AppColors.bluePrincipal,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 12),
                     ),
                   ),
                 ],
@@ -863,8 +1027,12 @@ class _ComptesScreenState extends State<ComptesScreen> {
   }
 
   void _showDeleteDialog(int id, Map<String, dynamic> compte) {
-    final String numCompte = compte['num_compte']?.toString() ?? compte['num']?.toString() ?? '';
-    final String nomCompte = compte['nom_compte']?.toString() ?? compte['nom']?.toString() ?? '';
+    final String numCompte = compte['num_compte']?.toString() ??
+        compte['num']?.toString() ??
+        '';
+    final String nomCompte = compte['nom_compte']?.toString() ??
+        compte['nom']?.toString() ??
+        '';
 
     showDialog(
       context: context,
@@ -874,7 +1042,8 @@ class _ComptesScreenState extends State<ComptesScreen> {
           children: [
             const Icon(Icons.warning_amber, color: AppColors.error, size: 28),
             const SizedBox(width: 8),
-            const Text('Supprimer le compte', style: TextStyle(color: AppColors.bluePrincipal, fontSize: 18)),
+            const Text('Supprimer le compte',
+                style: TextStyle(color: AppColors.bluePrincipal, fontSize: 18)),
           ],
         ),
         content: Text(
@@ -900,8 +1069,12 @@ class _ComptesScreenState extends State<ComptesScreen> {
   }
 
   void _showTrimestreDialog(Map<String, dynamic> compte) {
-    final String numCompte = compte['num_compte']?.toString() ?? compte['num']?.toString() ?? '';
-    final String nomCompte = compte['nom_compte']?.toString() ?? compte['nom']?.toString() ?? '';
+    final String numCompte = compte['num_compte']?.toString() ??
+        compte['num']?.toString() ??
+        '';
+    final String nomCompte = compte['nom_compte']?.toString() ??
+        compte['nom']?.toString() ??
+        '';
     final double taux = _toDouble(compte['taux_global'] ?? compte['taux']);
 
     showDialog(
@@ -910,21 +1083,28 @@ class _ComptesScreenState extends State<ComptesScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            const Icon(Icons.trending_up, color: AppColors.orPrincipal, size: 28),
+            const Icon(Icons.trending_up,
+                color: AppColors.orPrincipal, size: 28),
             const SizedBox(width: 8),
-            const Text('Details du trimestre', style: TextStyle(color: AppColors.bluePrincipal, fontSize: 18)),
+            const Text('Details du trimestre',
+                style: TextStyle(color: AppColors.bluePrincipal, fontSize: 18)),
           ],
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Compte: $numCompte - $nomCompte', style: const TextStyle(color: AppColors.bluePrincipal, fontSize: 15)),
+            Text('Compte: $numCompte - $nomCompte',
+                style: const TextStyle(color: AppColors.bluePrincipal, fontSize: 15)),
             const SizedBox(height: 8),
-            const Text('Taux de regulation:', style: TextStyle(color: AppColors.textSecondary, fontSize: 14)),
+            const Text('Taux de regulation:',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 14)),
             Text(
               '${taux.toStringAsFixed(1)}%',
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: AppColors.orPrincipal),
+              style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.orPrincipal),
             ),
           ],
         ),
@@ -1015,6 +1195,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
           duration: Duration(seconds: 2),
         ),
       );
+      await _loadData();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -1028,7 +1209,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
 
   Future<void> _submitUpdateCompte(int id) async {
     final provider = context.read<CompteProvider>();
-    
+
     final success = await provider.updateCompte(id, {
       'nom_compte': _editNomController.text,
       'credit_initial': double.parse(_editCreditInitialController.text),
@@ -1040,7 +1221,8 @@ class _ComptesScreenState extends State<ComptesScreen> {
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('✅ Compte modifie avec succes ! Le taux de regulation trimestriel a ete mis a jour automatiquement.'),
+          content: Text(
+              '✅ Compte modifie avec succes ! Le taux de regulation trimestriel a ete mis a jour automatiquement.'),
           backgroundColor: AppColors.orPrincipal,
           duration: Duration(seconds: 3),
         ),
@@ -1059,7 +1241,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
 
   Future<void> _deleteCompte(int id) async {
     Navigator.pop(context);
-    
+
     final provider = context.read<CompteProvider>();
     final success = await provider.deleteCompte(id);
 
@@ -1071,6 +1253,7 @@ class _ComptesScreenState extends State<ComptesScreen> {
           duration: Duration(seconds: 2),
         ),
       );
+      await _loadData();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

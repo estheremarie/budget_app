@@ -61,24 +61,30 @@ class DashboardContent extends StatefulWidget {
   State<DashboardContent> createState() => _DashboardContentState();
 }
 
-class _DashboardContentState extends State<DashboardContent> {
+class _DashboardContentState extends State<DashboardContent>
+    with SingleTickerProviderStateMixin {
   String _selectedAnnee = '2026';
   String _selectedPeriode = 'Mensuel';
   String _selectedMois = 'Tous les mois';
-  String _selectedJour = 'Tous les jours'; // <-- NOUVEAU
   String _selectedCompte = 'Tous';
   bool _showNotifications = false;
   int _notificationCount = 0;
-  
+
+  late AnimationController _animationController;
+  late Animation<double> _fadeAnimation;
+
   final List<String> _annees = ['2026'];
   final List<String> _periodes = ['Mensuel', 'Trimestriel', 'Annuel'];
   final List<String> _mois = [
-    'Tous les mois', 'Janvier', 'Fevrier', 'Mars', 'Avril', 'Mai', 'Juin',
-    'Juillet', 'Aout', 'Septembre', 'Octobre', 'Novembre', 'Decembre'
+    'Tous les mois', 'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+    'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
   ];
-  // Liste des jours (1 à 31) + option "Tous les jours"
-  final List<String> _jours = ['Tous les jours'] + List.generate(31, (i) => (i + 1).toString().padLeft(2, '0'));
-  final List<String> _comptes = ['Tous', '', '', ''];
+  final List<String> _comptes = [
+    'Tous',
+    '6561 - Frais de soins',
+    '6562 - Transport',
+    '6563 - Restauration'
+  ];
 
   List<Map<String, dynamic>> _transactionsData = [];
   List<Map<String, dynamic>> _notificationsList = [];
@@ -86,37 +92,45 @@ class _DashboardContentState extends State<DashboardContent> {
   @override
   void initState() {
     super.initState();
-    // Optionnel : initialiser le filtre jour sur le jour courant si vous le souhaitez
-    // final now = DateTime.now();
-    // _selectedJour = now.day.toString().padLeft(2, '0');
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 800),
+      vsync: this,
+    );
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadData();
     });
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadData() async {
     final transactionProvider = context.read<TransactionProvider>();
     final dashboardProvider = context.read<DashboardProvider>();
     final compteProvider = context.read<CompteProvider>();
-    
+
     await Future.wait<dynamic>([
       transactionProvider.loadTransactions(),
       dashboardProvider.loadDashboard(),
       compteProvider.loadComptes(annee: _selectedAnnee),
     ]);
-    
+
     setState(() {
       _notificationCount = dashboardProvider.notificationCount;
       _notificationsList = dashboardProvider.notifications;
-      
+
       if (dashboardProvider.historique.isNotEmpty) {
         _transactionsData = dashboardProvider.historique;
-        print('📊 Utilisation de l\'historique du dashboard: ${_transactionsData.length} transactions');
       } else {
         _transactionsData = transactionProvider.historiqueTransactions;
-        print('📊 Utilisation de l\'historique des transactions: ${_transactionsData.length} transactions');
       }
-      print('📬 $_notificationCount notifications non lues');
+      _animationController.forward();
     });
   }
 
@@ -129,12 +143,21 @@ class _DashboardContentState extends State<DashboardContent> {
           children: [
             Icon(Icons.warning_amber, color: AppColors.error, size: 28),
             const SizedBox(width: 10),
-            const Text('Supprimer la transaction', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.bluePrincipal, fontSize: 18)),
+            const Text('Supprimer la transaction',
+                style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.bluePrincipal,
+                    fontSize: 18)),
           ],
         ),
-        content: const Text('Êtes-vous sûr de vouloir supprimer cette transaction ?', style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+        content: const Text(
+          'Êtes-vous sûr de vouloir supprimer cette transaction ?',
+          style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler', style: TextStyle(fontSize: 14))),
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Annuler', style: TextStyle(fontSize: 14))),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
@@ -217,7 +240,8 @@ class _DashboardContentState extends State<DashboardContent> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.notifications_off, size: 48, color: AppColors.textSecondary),
+                          Icon(Icons.notifications_off,
+                              size: 48, color: AppColors.textSecondary),
                           const SizedBox(height: 8),
                           Text(
                             'Aucune notification',
@@ -239,8 +263,9 @@ class _DashboardContentState extends State<DashboardContent> {
                         final notif = _notificationsList[index];
                         final type = notif['type'] ?? 'info';
                         final message = notif['message'] ?? 'Notification';
-                        final date = notif['date'] ?? DateTime.now().toIso8601String();
-                        
+                        final date =
+                            notif['date'] ?? DateTime.now().toIso8601String();
+
                         IconData icon;
                         Color color;
                         switch (type) {
@@ -260,7 +285,7 @@ class _DashboardContentState extends State<DashboardContent> {
                             icon = Icons.info;
                             color = AppColors.orPrincipal;
                         }
-                        
+
                         return Container(
                           margin: const EdgeInsets.only(bottom: 4),
                           padding: const EdgeInsets.all(12),
@@ -340,7 +365,7 @@ class _DashboardContentState extends State<DashboardContent> {
       final date = DateTime.parse(dateStr);
       final now = DateTime.now();
       final diff = now.difference(date);
-      
+
       if (diff.inDays > 0) {
         return 'Il y a ${diff.inDays} jour(s)';
       } else if (diff.inHours > 0) {
@@ -373,22 +398,24 @@ class _DashboardContentState extends State<DashboardContent> {
           children: [
             _buildHeader(context, user, isSmallScreen),
             Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(isSmallScreen ? 12 : 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildWelcomeMessage(user, isSmallScreen),
-                    const SizedBox(height: 16),
-                    _buildFilters(isSmallScreen),
-                    const SizedBox(height: 16),
-                    _buildStatCards(transactionProvider, dashboardProvider, isSmallScreen),
-                    const SizedBox(height: 16),
-                    _buildChartSection(isSmallScreen),
-                    const SizedBox(height: 16),
-                    _buildExpenseDetail(isSmallScreen),
-                    const SizedBox(height: 16),
-                  ],
+              child: FadeTransition(
+                opacity: _fadeAnimation,
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(isSmallScreen ? 12 : 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildWelcomeMessage(user, isSmallScreen),
+                      const SizedBox(height: 16),
+                      _buildFilters(isSmallScreen),
+                      const SizedBox(height: 16),
+                      _buildStatCards(transactionProvider, dashboardProvider,
+                          isSmallScreen),
+                      const SizedBox(height: 16),
+                      _buildLiquidationTable(isSmallScreen),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -449,7 +476,8 @@ class _DashboardContentState extends State<DashboardContent> {
               gradient: AppColors.gradientOr,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.waving_hand, color: AppColors.bluePrincipal, size: 24),
+            child: const Icon(Icons.waving_hand,
+                color: AppColors.bluePrincipal, size: 24),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -485,7 +513,11 @@ class _DashboardContentState extends State<DashboardContent> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(width: 8, height: 8, decoration: const BoxDecoration(color: Colors.green, shape: BoxShape.circle)),
+                Container(
+                    width: 8,
+                    height: 8,
+                    decoration:
+                        const BoxDecoration(color: Colors.green, shape: BoxShape.circle)),
                 const SizedBox(width: 4),
                 Text(
                   'En ligne',
@@ -529,7 +561,8 @@ class _DashboardContentState extends State<DashboardContent> {
                   decoration: BoxDecoration(
                     color: AppColors.orPrincipal.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.orPrincipal.withOpacity(0.3)),
+                    border:
+                        Border.all(color: AppColors.orPrincipal.withOpacity(0.3)),
                   ),
                   child: Icon(Icons.menu, color: AppColors.orPrincipal, size: 24),
                 ),
@@ -551,10 +584,7 @@ class _DashboardContentState extends State<DashboardContent> {
                 ),
                 Text(
                   'Suivi en temps reel',
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: Colors.white70,
-                  ),
+                  style: TextStyle(fontSize: 15, color: Colors.white70),
                 ),
               ],
             ),
@@ -568,7 +598,9 @@ class _DashboardContentState extends State<DashboardContent> {
             child: CircleAvatar(
               radius: isSmallScreen ? 20 : 24,
               backgroundColor: Colors.white.withOpacity(0.2),
-              child: Icon(Icons.person, color: AppColors.bluePrincipal, size: isSmallScreen ? 24 : 28),
+              child: Icon(Icons.person,
+                  color: AppColors.bluePrincipal,
+                  size: isSmallScreen ? 24 : 28),
             ),
           ),
           const SizedBox(width: 8),
@@ -581,13 +613,18 @@ class _DashboardContentState extends State<DashboardContent> {
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: _showNotifications ? AppColors.orPrincipal : AppColors.orPrincipal.withOpacity(0.2),
+                    color: _showNotifications
+                        ? AppColors.orPrincipal
+                        : AppColors.orPrincipal.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.orPrincipal.withOpacity(0.3)),
+                    border:
+                        Border.all(color: AppColors.orPrincipal.withOpacity(0.3)),
                   ),
                   child: Icon(
                     Icons.notifications,
-                    color: _showNotifications ? AppColors.bluePrincipal : AppColors.orPrincipal,
+                    color: _showNotifications
+                        ? AppColors.bluePrincipal
+                        : AppColors.orPrincipal,
                     size: 24,
                   ),
                 ),
@@ -598,7 +635,8 @@ class _DashboardContentState extends State<DashboardContent> {
                   top: 0,
                   child: Container(
                     padding: const EdgeInsets.all(4),
-                    decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                    decoration:
+                        const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
                     child: Text(
                       _notificationCount > 9 ? '9+' : '$_notificationCount',
                       style: const TextStyle(
@@ -616,7 +654,8 @@ class _DashboardContentState extends State<DashboardContent> {
     );
   }
 
-  Widget _buildStatCards(TransactionProvider transactionProvider, DashboardProvider dashboardProvider, bool isSmallScreen) {
+  Widget _buildStatCards(TransactionProvider transactionProvider,
+      DashboardProvider dashboardProvider, bool isSmallScreen) {
     final totalEngage = transactionProvider.totalEngage;
     final totalLiquide = transactionProvider.totalLiquide;
     final totalOperations = transactionProvider.totalOperations;
@@ -634,34 +673,40 @@ class _DashboardContentState extends State<DashboardContent> {
       physics: const NeverScrollableScrollPhysics(),
       crossAxisSpacing: 12,
       mainAxisSpacing: 12,
-      childAspectRatio: isSmallScreen ? 1.3 : 1.6,
+      childAspectRatio: isSmallScreen ? 1.2 : 1.5,
       children: [
         _buildStatCard(
           "Taux d'engagement",
           '${tauxEngagementPercent.toStringAsFixed(1)}%',
           AppColors.orPrincipal,
           Icons.trending_up,
-          totalEngage > 0 ? '+${((totalEngage / 1500000) * 10).toStringAsFixed(1)}%' : '0%',
+          totalEngage > 0
+              ? '+${((totalEngage / 1500000) * 10).toStringAsFixed(1)}%'
+              : '0%',
           Colors.green,
           AppColors.orPrincipal.withOpacity(0.1),
-          subtitle: NumberFormat('#,##0', 'fr_FR').format(totalEngage) + ' Ar engagés',
+          subtitle: NumberFormat('#,##0', 'fr_FR').format(totalEngage) + ' Ar',
         ),
         _buildStatCard(
           'Taux de liquidation',
           '${tauxLiquidationPercent.toStringAsFixed(1)}%',
           AppColors.bluePrincipal,
           Icons.payments,
-          totalLiquide > 0 ? '+${((totalLiquide / totalEngage) * 8).toStringAsFixed(1)}%' : '0%',
+          totalLiquide > 0
+              ? '+${((totalLiquide / totalEngage) * 8).toStringAsFixed(1)}%'
+              : '0%',
           Colors.blue,
           AppColors.bluePrincipal.withOpacity(0.1),
-          subtitle: NumberFormat('#,##0', 'fr_FR').format(totalLiquide) + ' Ar liquidés',
+          subtitle: NumberFormat('#,##0', 'fr_FR').format(totalLiquide) + ' Ar',
         ),
         _buildStatCard(
           'Opérations',
           '$totalOperations',
           const Color(0xFFFF8F00),
           Icons.receipt_long,
-          totalOperations > 0 ? '+${(totalOperations * 5).toStringAsFixed(0)}%' : '0%',
+          totalOperations > 0
+              ? '+${(totalOperations * 5).toStringAsFixed(0)}%'
+              : '0%',
           Colors.orange,
           const Color(0xFFFFF3E0),
           subtitle: 'Transactions approuvées',
@@ -671,7 +716,9 @@ class _DashboardContentState extends State<DashboardContent> {
           '${tauxMensuelPercent.toStringAsFixed(1)}%',
           const Color(0xFF2E7D32),
           Icons.calculate,
-          tauxMensuelPercent > 0 ? '+${(tauxMensuelPercent * 0.03).toStringAsFixed(1)}%' : '0%',
+          tauxMensuelPercent > 0
+              ? '+${(tauxMensuelPercent * 0.03).toStringAsFixed(1)}%'
+              : '0%',
           Colors.green,
           const Color(0xFFE8F5E9),
           subtitle: "Taux d'exécution mensuel",
@@ -691,21 +738,18 @@ class _DashboardContentState extends State<DashboardContent> {
     String? subtitle,
   }) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [Colors.white, color.withOpacity(0.05)],
+          colors: [Colors.white, color.withOpacity(0.04)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: color.withOpacity(0.15),
-          width: 1,
-        ),
+        border: Border.all(color: color.withOpacity(0.15), width: 1),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.15),
+            color: color.withOpacity(0.12),
             spreadRadius: 1,
             blurRadius: 12,
             offset: const Offset(0, 4),
@@ -720,49 +764,62 @@ class _DashboardContentState extends State<DashboardContent> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [color, color.withOpacity(0.7)],
                   ),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: Colors.white, size: 20),
+                child: Icon(icon, color: Colors.white, size: 18),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: bgColor,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: variationColor.withOpacity(0.2)),
                 ),
                 child: Row(
                   children: [
-                    Icon(variation.contains('+') ? Icons.arrow_upward : Icons.arrow_downward, size: 12, color: variationColor),
+                    Icon(
+                      variation.contains('+')
+                          ? Icons.arrow_upward
+                          : Icons.arrow_downward,
+                      size: 12,
+                      color: variationColor,
+                    ),
                     const SizedBox(width: 2),
                     Text(
                       variation,
-                      style: TextStyle(fontSize: 12, color: variationColor, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                          fontSize: 11,
+                          color: variationColor,
+                          fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             value,
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: color),
+            style: TextStyle(
+                fontSize: 22, fontWeight: FontWeight.bold, color: color),
           ),
           Text(
             title,
-            style: TextStyle(fontSize: 14, color: AppColors.textSecondary, fontWeight: FontWeight.w500),
+            style: TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w500),
           ),
           if (subtitle != null)
             Text(
               subtitle,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 11,
                 color: AppColors.textSecondary.withOpacity(0.7),
                 fontWeight: FontWeight.w400,
               ),
@@ -773,6 +830,9 @@ class _DashboardContentState extends State<DashboardContent> {
     );
   }
 
+  // ============================================================
+  // FILTRES AVEC LOGIQUE MENSUEL/TRIMESTRIEL/ANNUEL
+  // ============================================================
   Widget _buildFilters(bool isSmallScreen) {
     return Container(
       padding: EdgeInsets.all(isSmallScreen ? 12 : 16),
@@ -783,10 +843,7 @@ class _DashboardContentState extends State<DashboardContent> {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.orPrincipal.withOpacity(0.15),
-          width: 1,
-        ),
+        border: Border.all(color: AppColors.orPrincipal.withOpacity(0.15)),
         boxShadow: [AppColors.shadowOr],
       ),
       child: Column(
@@ -799,24 +856,34 @@ class _DashboardContentState extends State<DashboardContent> {
               Text(
                 'Filtres',
                 style: TextStyle(
-                  fontSize: isSmallScreen ? 18 : 20,
+                  fontSize: isSmallScreen ? 16 : 18,
                   fontWeight: FontWeight.bold,
                   color: AppColors.bluePrincipal,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              _buildFilterDropdown('Annee', _selectedAnnee, _annees, (value) => setState(() => _selectedAnnee = value!), isSmallScreen),
-              _buildFilterDropdown('Periode', _selectedPeriode, _periodes, (value) => setState(() => _selectedPeriode = value!), isSmallScreen),
-              _buildFilterDropdown('Mois', _selectedMois, _mois, (value) => setState(() => _selectedMois = value!), isSmallScreen),
-              // NOUVEAU : filtre Jour
-              _buildFilterDropdown('Jour', _selectedJour, _jours, (value) => setState(() => _selectedJour = value!), isSmallScreen),
-              _buildFilterDropdown('Compte', _selectedCompte, _comptes, (value) => setState(() => _selectedCompte = value!), isSmallScreen),
+              _buildFilterDropdown('Année', _selectedAnnee, _annees,
+                  (value) => setState(() => _selectedAnnee = value!), isSmallScreen),
+              _buildFilterDropdown('Période', _selectedPeriode, _periodes,
+                  (value) {
+                    setState(() {
+                      _selectedPeriode = value!;
+                      if (_selectedPeriode != 'Mensuel') {
+                        _selectedMois = 'Tous les mois';
+                      }
+                    });
+                  }, isSmallScreen),
+              if (_selectedPeriode == 'Mensuel')
+                _buildFilterDropdown('Mois', _selectedMois, _mois,
+                    (value) => setState(() => _selectedMois = value!), isSmallScreen),
+              _buildFilterDropdown('Compte', _selectedCompte, _comptes,
+                  (value) => setState(() => _selectedCompte = value!), isSmallScreen),
             ],
           ),
         ],
@@ -824,7 +891,8 @@ class _DashboardContentState extends State<DashboardContent> {
     );
   }
 
-  Widget _buildFilterDropdown(String label, String value, List<String> items, Function(String?) onChanged, bool isSmallScreen) {
+  Widget _buildFilterDropdown(String label, String value, List<String> items,
+      Function(String?) onChanged, bool isSmallScreen) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
@@ -834,43 +902,47 @@ class _DashboardContentState extends State<DashboardContent> {
       ),
       child: DropdownButton<String>(
         value: value,
-        icon: Icon(Icons.arrow_drop_down, color: AppColors.orPrincipal, size: 18),
+        icon: Icon(Icons.arrow_drop_down, color: AppColors.orPrincipal, size: 20),
         underline: const SizedBox(),
         isDense: true,
         style: TextStyle(
-          fontSize: isSmallScreen ? 14 : 16,
+          fontSize: isSmallScreen ? 13 : 15,
           color: AppColors.bluePrincipal,
           fontWeight: FontWeight.w500,
         ),
-        items: items.map((item) => DropdownMenuItem(
-          value: item,
-          child: Text(item, style: TextStyle(fontSize: isSmallScreen ? 14 : 16)),
-        )).toList(),
+        items: items.map((item) {
+          return DropdownMenuItem(
+            value: item,
+            child: Text(
+              item,
+              style: TextStyle(fontSize: isSmallScreen ? 13 : 15),
+            ),
+          );
+        }).toList(),
         onChanged: onChanged,
       ),
     );
   }
 
   // ============================================================
-  // GRAPHIQUE - AVEC FILTRE MOIS (et éventuellement jour)
+  // TABLEAU PROFESSIONNEL DES LIQUIDATIONS
   // ============================================================
-  Widget _buildChartSection(bool isSmallScreen) {
-    // 1. Filtrer par année 2026
-    List<Map<String, dynamic>> chartData = _transactionsData.where((item) {
+  Widget _buildLiquidationTable(bool isSmallScreen) {
+    List<Map<String, dynamic>> filteredData = _transactionsData.where((item) {
       final date = item['date'] ?? '';
       return date.contains('/2026') || date.contains('2026');
     }).toList();
 
-    // 2. Filtrer par mois sélectionné (si différent de 'Tous les mois')
-    if (_selectedMois != 'Tous les mois') {
+    // Appliquer les filtres de période
+    if (_selectedPeriode == 'Mensuel' && _selectedMois != 'Tous les mois') {
       final Map<String, String> moisMap = {
-        'Janvier': '01', 'Fevrier': '02', 'Mars': '03', 'Avril': '04',
-        'Mai': '05', 'Juin': '06', 'Juillet': '07', 'Aout': '08',
-        'Septembre': '09', 'Octobre': '10', 'Novembre': '11', 'Decembre': '12'
+        'Janvier': '01', 'Février': '02', 'Mars': '03', 'Avril': '04',
+        'Mai': '05', 'Juin': '06', 'Juillet': '07', 'Août': '08',
+        'Septembre': '09', 'Octobre': '10', 'Novembre': '11', 'Décembre': '12'
       };
       final String moisNum = moisMap[_selectedMois] ?? '';
       if (moisNum.isNotEmpty) {
-        chartData = chartData.where((item) {
+        filteredData = filteredData.where((item) {
           final date = item['date'] ?? '';
           final parts = date.split('/');
           if (parts.length == 3) {
@@ -879,26 +951,37 @@ class _DashboardContentState extends State<DashboardContent> {
           return false;
         }).toList();
       }
-    }
-
-    // (Optionnel) 3. Filtrer par jour si un jour est sélectionné
-    // Si vous voulez aussi filtrer le graphique par jour, décommentez ce bloc.
-    // Attention : le graphique affiche des totaux mensuels ; filtrer par jour
-    // réduira les données à un seul jour.
-    /*
-    if (_selectedJour != 'Tous les jours') {
-      chartData = chartData.where((item) {
+    } else if (_selectedPeriode == 'Trimestriel') {
+      final now = DateTime.now();
+      final currentQuarter = ((now.month - 1) ~/ 3) + 1;
+      final List<String> quarterMonths = [];
+      final startMonth = (currentQuarter - 1) * 3 + 1;
+      final endMonth = currentQuarter * 3;
+      for (int m = startMonth; m <= endMonth; m++) {
+        quarterMonths.add(m.toString().padLeft(2, '0'));
+      }
+      filteredData = filteredData.where((item) {
         final date = item['date'] ?? '';
         final parts = date.split('/');
         if (parts.length == 3) {
-          return parts[0] == _selectedJour;
+          return quarterMonths.contains(parts[1]);
         }
         return false;
       }).toList();
     }
-    */
 
-    if (chartData.isEmpty) {
+    // Regrouper par mois
+    final Map<String, double> monthlyTotals = {};
+    for (var item in filteredData) {
+      final date = item['date'] ?? '';
+      if (date.isNotEmpty && date.length >= 5) {
+        final month = date.substring(3, 5);
+        final montant = item['montant_liquider']?.toDouble() ?? 0;
+        monthlyTotals[month] = (monthlyTotals[month] ?? 0) + montant;
+      }
+    }
+
+    if (monthlyTotals.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -908,23 +991,17 @@ class _DashboardContentState extends State<DashboardContent> {
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: AppColors.orPrincipal.withOpacity(0.15),
-            width: 1,
-          ),
+          border: Border.all(color: AppColors.orPrincipal.withOpacity(0.15)),
           boxShadow: [AppColors.shadowOr],
         ),
         child: const Center(
           child: Column(
             children: [
-              Icon(Icons.bar_chart, size: 48, color: AppColors.textSecondary),
+              Icon(Icons.pie_chart_outline, size: 48, color: AppColors.textSecondary),
               SizedBox(height: 8),
               Text(
-                'Aucune transaction pour cette période',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: AppColors.textSecondary,
-                ),
+                'Aucune liquidation pour cette période',
+                style: TextStyle(fontSize: 16, color: AppColors.textSecondary),
               ),
             ],
           ),
@@ -932,205 +1009,30 @@ class _DashboardContentState extends State<DashboardContent> {
       );
     }
 
-    // Regrouper par mois (reste inchangé)
-    int maxMontant = 0;
-    final Map<String, double> monthMap = {};
-    for (var item in chartData) {
-      final date = item['date'] ?? '';
-      if (date.isNotEmpty && date.length >= 5) {
-        final month = date.substring(3, 5);
-        final montant = item['montant_liquider']?.toDouble() ?? 0;
-        monthMap[month] = (monthMap[month] ?? 0) + montant;
-      }
-    }
-
-    final monthNames = {
-      '01': 'Jan', '02': 'Fev', '03': 'Mar', '04': 'Avr', '05': 'Mai', '06': 'Juin',
-      '07': 'Juil', '08': 'Aout', '09': 'Sep', '10': 'Oct', '11': 'Nov', '12': 'Dec'
+    final monthOrder = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
+    final monthShortNames = {
+      '01': 'Jan', '02': 'Fév', '03': 'Mar', '04': 'Avr',
+      '05': 'Mai', '06': 'Juin', '07': 'Juil', '08': 'Août',
+      '09': 'Sep', '10': 'Oct', '11': 'Nov', '12': 'Déc'
     };
-    List<Map<String, dynamic>> monthlyData = [];
-    for (var entry in monthMap.entries) {
-      monthlyData.add({
-        'mois': monthNames[entry.key] ?? entry.key,
-        'montant_liquider': entry.value
-      });
-    }
-    final monthOrder = ['Jan', 'Fev', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aout', 'Sep', 'Oct', 'Nov', 'Dec'];
-    monthlyData.sort((a, b) {
-      final indexA = monthOrder.indexOf(a['mois'] ?? '');
-      final indexB = monthOrder.indexOf(b['mois'] ?? '');
-      return indexA.compareTo(indexB);
-    });
 
-    for (var d in monthlyData) {
-      final montant = d['montant_liquider'] ?? 0;
-      if (montant is int && montant > maxMontant) maxMontant = montant;
-      else if (montant is double && montant > maxMontant) maxMontant = montant.toInt();
+    final sortedMonths = monthlyTotals.keys.toList()
+      ..sort((a, b) => monthOrder.indexOf(a).compareTo(monthOrder.indexOf(b)));
+
+    double grandTotal = 0;
+    for (var total in monthlyTotals.values) {
+      grandTotal += total;
     }
 
-    final displayData = monthlyData.isNotEmpty ? monthlyData : chartData;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Colors.white, AppColors.orPrincipal.withOpacity(0.03)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.orPrincipal.withOpacity(0.15),
-          width: 1,
-        ),
-        boxShadow: [AppColors.shadowOr],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.bar_chart, color: AppColors.orPrincipal, size: 22),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Visualisation des Liquidations 2026',
-                    style: TextStyle(
-                      fontSize: isSmallScreen ? 18 : 20,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.bluePrincipal,
-                    ),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  gradient: AppColors.gradientOr,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  _selectedPeriode,
-                  style: TextStyle(fontSize: 13, color: AppColors.bluePrincipal, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (displayData.isEmpty)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Text('Aucune donnée pour cette période', style: TextStyle(fontSize: 16)),
-              ),
-            )
-          else
-            SizedBox(
-              height: isSmallScreen ? 180 : 250,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: displayData.map((data) {
-                  final String mois = data['mois'] ?? 'Mois';
-                  dynamic montantValue = data['montant_liquider'] ?? 0;
-                  final int montant = montantValue is int ? montantValue : (montantValue is double ? montantValue.toInt() : 0);
-                  final double hauteur = maxMontant > 0 ? (montant / maxMontant) * (isSmallScreen ? 120 : 190) : 0.0;
-                  final bool isMax = montant == maxMontant && maxMontant > 0;
-                  return Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        if (montant > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: isMax ? AppColors.orPrincipal : Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              '${NumberFormat('#,##0', 'fr_FR').format(montant)} Ar',
-                              style: TextStyle(
-                                fontSize: isSmallScreen ? 8 : 10,
-                                fontWeight: isMax ? FontWeight.bold : FontWeight.w500,
-                                color: isMax ? AppColors.bluePrincipal : AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                        const SizedBox(height: 2),
-                        Container(
-                          height: hauteur > 3.0 ? hauteur : 3.0,
-                          width: isSmallScreen ? 16 : 30,
-                          decoration: BoxDecoration(
-                            gradient: isMax ? AppColors.gradientOr : LinearGradient(
-                              begin: Alignment.bottomCenter,
-                              end: Alignment.topCenter,
-                              colors: [AppColors.orPrincipal.withOpacity(0.5), AppColors.orPrincipal.withOpacity(0.2)],
-                            ),
-                            borderRadius: BorderRadius.vertical(top: Radius.circular(isSmallScreen ? 3 : 6)),
-                            boxShadow: isMax ? [AppColors.shadowOr] : null,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          mois,
-                          style: TextStyle(
-                            fontSize: isSmallScreen ? 10 : 12,
-                            fontWeight: isMax ? FontWeight.bold : FontWeight.w500,
-                            color: isMax ? AppColors.orPrincipal : AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  // ============================================================
-  // HISTORIQUE - AVEC FILTRE MOIS ET JOUR
-  // ============================================================
-  Widget _buildExpenseDetail(bool isSmallScreen) {
-    // 1. Filtrer par année 2026
-    List<Map<String, dynamic>> historyData = _transactionsData.where((item) {
-      final date = item['date'] ?? '';
-      return date.contains('/2026') || date.contains('2026');
-    }).toList();
-
-    // 2. Filtrer par mois sélectionné (si différent de 'Tous les mois')
-    if (_selectedMois != 'Tous les mois') {
-      final Map<String, String> moisMap = {
-        'Janvier': '01', 'Fevrier': '02', 'Mars': '03', 'Avril': '04',
-        'Mai': '05', 'Juin': '06', 'Juillet': '07', 'Aout': '08',
-        'Septembre': '09', 'Octobre': '10', 'Novembre': '11', 'Decembre': '12'
-      };
-      final String moisNum = moisMap[_selectedMois] ?? '';
-      if (moisNum.isNotEmpty) {
-        historyData = historyData.where((item) {
-          final date = item['date'] ?? '';
-          final parts = date.split('/');
-          if (parts.length == 3) {
-            return parts[1] == moisNum;
-          }
-          return false;
-        }).toList();
-      }
-    }
-
-    // 3. Filtrer par jour sélectionné (si différent de 'Tous les jours')
-    if (_selectedJour != 'Tous les jours') {
-      historyData = historyData.where((item) {
-        final date = item['date'] ?? '';
-        final parts = date.split('/');
-        if (parts.length == 3) {
-          return parts[0] == _selectedJour;
-        }
-        return false;
-      }).toList();
+    String title = 'Liquidations mensuelles 2026';
+    if (_selectedPeriode == 'Mensuel' && _selectedMois != 'Tous les mois') {
+      title = 'Liquidations - $_selectedMois 2026';
+    } else if (_selectedPeriode == 'Trimestriel') {
+      final now = DateTime.now();
+      final quarter = ((now.month - 1) ~/ 3) + 1;
+      title = 'Liquidations - Trimestre $quarter 2026';
+    } else if (_selectedPeriode == 'Annuel') {
+      title = 'Liquidations annuelles 2026';
     }
 
     return Container(
@@ -1142,29 +1044,21 @@ class _DashboardContentState extends State<DashboardContent> {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.orPrincipal.withOpacity(0.15),
-          width: 1,
-        ),
+        border: Border.all(color: AppColors.orPrincipal.withOpacity(0.15)),
         boxShadow: [AppColors.shadowOr],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Titre
           Row(
             children: [
-              Icon(Icons.history, color: AppColors.orPrincipal, size: 22),
+              Icon(Icons.table_chart, color: AppColors.orPrincipal, size: 22),
               const SizedBox(width: 8),
               Text(
-                _selectedMois == 'Tous les mois' && _selectedJour == 'Tous les jours'
-                    ? 'Historique des Transactions 2026'
-                    : _selectedMois != 'Tous les mois' && _selectedJour != 'Tous les jours'
-                        ? 'Historique - $_selectedMois 2026 (Jour $_selectedJour)'
-                        : _selectedMois != 'Tous les mois'
-                            ? 'Historique - $_selectedMois 2026'
-                            : 'Historique - Jour $_selectedJour 2026',
+                title,
                 style: TextStyle(
-                  fontSize: isSmallScreen ? 18 : 20,
+                  fontSize: isSmallScreen ? 16 : 18,
                   fontWeight: FontWeight.bold,
                   color: AppColors.bluePrincipal,
                 ),
@@ -1178,129 +1072,305 @@ class _DashboardContentState extends State<DashboardContent> {
                   border: Border.all(color: AppColors.orPrincipal.withOpacity(0.2)),
                 ),
                 child: Text(
-                  '${historyData.length} transactions',
-                  style: TextStyle(fontSize: 13, color: AppColors.orPrincipal, fontWeight: FontWeight.w600),
+                  '${filteredData.length} transactions',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.orPrincipal,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          if (historyData.isEmpty)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 30),
-                child: Column(
-                  children: [
-                    Icon(Icons.inbox, size: 48, color: AppColors.textSecondary),
-                    SizedBox(height: 8),
-                    Text(
-                      'Aucune transaction pour cette période',
-                      style: TextStyle(fontSize: 16, color: AppColors.textSecondary),
+
+          // Tableau récapitulatif
+          Container(
+            decoration: BoxDecoration(
+              border: Border.all(color: AppColors.orPrincipal.withOpacity(0.1)),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              children: [
+                // En-tête
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    gradient: AppColors.gradientOr,
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(12),
+                      topRight: Radius.circular(12),
                     ),
-                  ],
-                ),
-              ),
-            )
-          else
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                columnSpacing: isSmallScreen ? 12 : 20,
-                headingRowColor: MaterialStateProperty.resolveWith(
-                  (states) => AppColors.orPrincipal.withOpacity(0.15),
-                ),
-                headingTextStyle: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.bluePrincipal,
-                  fontSize: 15,
-                ),
-                dataRowColor: MaterialStateProperty.resolveWith((states) => Colors.white),
-                columns: const [
-                  DataColumn(label: Text('Date', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
-                  DataColumn(label: Text('Montant liquidé', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
-                  DataColumn(label: Text('', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
-                ],
-                rows: historyData.asMap().entries.map((entry) {
-                  final index = entry.key;
-                  final data = entry.value;
-                  int maxMontant = 0;
-                  for (var d in historyData) {
-                    final montant = d['montant_liquider'] ?? 0;
-                    if (montant is int && montant > maxMontant) maxMontant = montant;
-                    else if (montant is double && montant > maxMontant) maxMontant = montant.toInt();
-                  }
-                  dynamic montantValue = data['montant_liquider'] ?? 0;
-                  final int montant = montantValue is int ? montantValue : (montantValue is double ? montantValue.toInt() : 0);
-                  final bool isMax = montant == maxMontant && maxMontant > 0;
-                  final int id = data['id'] ?? index + 1;
-                  return DataRow(
-                    color: MaterialStateProperty.resolveWith(
-                      (states) => index % 2 == 0 ? AppColors.orPrincipal.withOpacity(0.05) : Colors.white,
-                    ),
-                    cells: [
-                      DataCell(
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              data['date'] ?? 'N/A',
-                              style: TextStyle(
-                                fontWeight: isMax ? FontWeight.bold : FontWeight.normal,
-                                color: isMax ? AppColors.orPrincipal : AppColors.bluePrincipal,
-                                fontSize: 14,
-                              ),
-                            ),
-                            Text(
-                              data['date_complete'] ?? '',
-                              style: TextStyle(fontSize: 11, color: AppColors.textSecondary.withOpacity(0.7)),
-                            ),
-                          ],
-                        ),
-                      ),
-                      DataCell(
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: isMax ? AppColors.orPrincipal.withOpacity(0.1) : Colors.transparent,
-                            borderRadius: BorderRadius.circular(6),
-                            border: isMax ? Border.all(color: AppColors.orPrincipal.withOpacity(0.2)) : null,
-                          ),
-                          child: Text(
-                            '${NumberFormat('#,##0', 'fr_FR').format(montant)} Ar',
-                            style: TextStyle(
-                              fontWeight: isMax ? FontWeight.bold : FontWeight.w600,
-                              color: isMax ? AppColors.orPrincipal : AppColors.bluePrincipal,
-                              fontSize: 14,
-                            ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          'Mois',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: isSmallScreen ? 13 : 15,
+                            color: AppColors.bluePrincipal,
                           ),
                         ),
                       ),
-                      DataCell(
-                        Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () => _deleteTransaction(id),
-                            borderRadius: BorderRadius.circular(8),
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: AppColors.error.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: AppColors.error.withOpacity(0.2)),
-                              ),
-                              child: Icon(Icons.delete_outline, color: AppColors.error, size: 20),
-                            ),
+                      Expanded(
+                        flex: 4,
+                        child: Text(
+                          'Montant liquidé',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: isSmallScreen ? 13 : 15,
+                            color: AppColors.bluePrincipal,
                           ),
+                          textAlign: TextAlign.right,
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          'Taux',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: isSmallScreen ? 13 : 15,
+                            color: AppColors.bluePrincipal,
+                          ),
+                          textAlign: TextAlign.right,
                         ),
                       ),
                     ],
+                  ),
+                ),
+
+                // Lignes
+                ...sortedMonths.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final month = entry.value;
+                  final montant = monthlyTotals[month] ?? 0;
+                  final pourcentage = grandTotal > 0 ? (montant / grandTotal) * 100 : 0;
+                  final bool isMax = montant == monthlyTotals.values.reduce((a, b) => a > b ? a : b);
+
+                  return Container(
+                    color: index % 2 == 0
+                        ? Colors.white
+                        : AppColors.orPrincipal.withOpacity(0.04),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 4,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  color: isMax ? AppColors.orPrincipal : AppColors.bluePrincipal,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                monthShortNames[month] ?? month,
+                                style: TextStyle(
+                                  fontWeight: isMax ? FontWeight.bold : FontWeight.w600,
+                                  fontSize: isSmallScreen ? 13 : 15,
+                                  color: isMax ? AppColors.orPrincipal : AppColors.bluePrincipal,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          flex: 4,
+                          child: Text(
+                            NumberFormat('#,##0', 'fr_FR').format(montant) + ' Ar',
+                            style: TextStyle(
+                              fontWeight: isMax ? FontWeight.bold : FontWeight.w600,
+                              fontSize: isSmallScreen ? 13 : 15,
+                              color: isMax ? AppColors.orPrincipal : AppColors.bluePrincipal,
+                            ),
+                            textAlign: TextAlign.right,
+                          ),
+                        ),
+                        Expanded(
+                          flex: 2,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Container(
+                                width: 60,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade200,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: FractionallySizedBox(
+                                  widthFactor: pourcentage / 100,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          isMax ? AppColors.orPrincipal : AppColors.bluePrincipal,
+                                          isMax ? AppColors.orPrincipal.withOpacity(0.6) : AppColors.bluePrincipal.withOpacity(0.6),
+                                        ],
+                                      ),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '${pourcentage.toStringAsFixed(1)}%',
+                                style: TextStyle(
+                                  fontSize: isSmallScreen ? 12 : 14,
+                                  fontWeight: isMax ? FontWeight.bold : FontWeight.w500,
+                                  color: isMax ? AppColors.orPrincipal : AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   );
                 }).toList(),
+
+                // Total
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.bluePrincipal.withOpacity(0.08),
+                        AppColors.orPrincipal.withOpacity(0.05),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: const BorderRadius.only(
+                      bottomLeft: Radius.circular(12),
+                      bottomRight: Radius.circular(12),
+                    ),
+                    border: Border(
+                      top: BorderSide(
+                        color: AppColors.orPrincipal.withOpacity(0.2),
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          'TOTAL',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: isSmallScreen ? 14 : 16,
+                            color: AppColors.bluePrincipal,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 4,
+                        child: Text(
+                          NumberFormat('#,##0', 'fr_FR').format(grandTotal) + ' Ar',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: isSmallScreen ? 14 : 16,
+                            color: AppColors.orPrincipal,
+                          ),
+                          textAlign: TextAlign.right,
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          '100%',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: isSmallScreen ? 14 : 16,
+                            color: AppColors.orPrincipal,
+                          ),
+                          textAlign: TextAlign.right,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Pied de tableau - indicateurs
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.bluePrincipal.withOpacity(0.04),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: AppColors.orPrincipal.withOpacity(0.1),
               ),
             ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildIndicator(
+                  'Total liquidé',
+                  NumberFormat('#,##0', 'fr_FR').format(grandTotal) + ' Ar',
+                  AppColors.orPrincipal,
+                  isSmallScreen,
+                ),
+                _buildIndicator(
+                  'Nombre de mois',
+                  '${sortedMonths.length}',
+                  AppColors.bluePrincipal,
+                  isSmallScreen,
+                ),
+                _buildIndicator(
+                  'Transactions',
+                  '${filteredData.length}',
+                  Colors.green.shade700,
+                  isSmallScreen,
+                ),
+                _buildIndicator(
+                  'Moyenne par mois',
+                  NumberFormat('#,##0', 'fr_FR').format(sortedMonths.isNotEmpty ? grandTotal / sortedMonths.length : 0) + ' Ar',
+                  AppColors.bluePrincipal,
+                  isSmallScreen,
+                ),
+              ],
+            ),
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _buildIndicator(String label, String value, Color color, bool isSmallScreen) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: isSmallScreen ? 14 : 16,
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
+        ),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: isSmallScreen ? 10 : 12,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
     );
   }
 
@@ -1335,11 +1405,20 @@ class _DashboardContentState extends State<DashboardContent> {
           if (index == 0) {
             // Déjà sur le tableau de bord
           } else if (index == 1) {
-            Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const ComptesScreen()));
+            Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                    builder: (context) => const ComptesScreen()));
           } else if (index == 2) {
-            Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => transactions.TransactionsScreen()));
+            Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                    builder: (context) => transactions.TransactionsScreen()));
           } else if (index == 3) {
-            Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const PerformanceAnalyseScreen()));
+            Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                    builder: (context) => const PerformanceAnalyseScreen()));
           }
         },
         items: const [
@@ -1366,5 +1445,14 @@ class _DashboardContentState extends State<DashboardContent> {
         ],
       ),
     );
+  }
+
+  int _getDaysInMonth(int year, int month) {
+    if (month < 1 || month > 12) return 30;
+    if (month == 2) {
+      return 28;
+    }
+    if ([4, 6, 9, 11].contains(month)) return 30;
+    return 31;
   }
 }

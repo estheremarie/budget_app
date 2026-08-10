@@ -11,7 +11,6 @@ class TransactionProvider extends ChangeNotifier {
   String? _errorMessage;
   String? _token;
 
-  // Statistiques calculées
   double _totalEngage = 0;
   double _totalLiquide = 0;
   int _totalOperations = 0;
@@ -19,7 +18,6 @@ class TransactionProvider extends ChangeNotifier {
   double _tauxEngagement = 0;
   double _tauxLiquidation = 0;
   double _montantReste = 0;
-  double _creditInitialTotal = 0;
 
   List<Map<String, dynamic>> get transactions => _transactions;
   List<Map<String, dynamic>> get historiqueTransactions => _historiqueTransactions;
@@ -36,7 +34,6 @@ class TransactionProvider extends ChangeNotifier {
 
   void setToken(String token) {
     _token = token;
-    print('✅ TransactionProvider: Token défini');
     notifyListeners();
   }
 
@@ -44,7 +41,6 @@ class TransactionProvider extends ChangeNotifier {
     if (_token != null && _token!.isNotEmpty) {
       return _token;
     }
-    print('⚠️ TransactionProvider: Token manquant');
     return null;
   }
 
@@ -59,29 +55,21 @@ class TransactionProvider extends ChangeNotifier {
         _errorMessage = 'Token d\'authentification manquant';
         _isLoading = false;
         notifyListeners();
-        print('❌ ${_errorMessage}');
         return;
       }
 
-      print('📡 Chargement des transactions...');
       final response = await http.get(
         Uri.parse('${ApiConfig.transactionsUrl}'),
         headers: ApiConfig.getHeaders(token),
       );
-
-      print('📡 Transactions API Status: ${response.statusCode}');
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         if (data['success'] == true) {
           final List<dynamic> rawData = data['data'] ?? [];
           _transactions = rawData.map((e) => Map<String, dynamic>.from(e)).toList();
-          
           _extractHistoriqueTransactions();
           _calculateStats();
-          
-          print('✅ ${_transactions.length} transactions chargées');
-          print('📊 Total engagé: $_totalEngage, Total liquidé: $_totalLiquide');
         } else {
           _errorMessage = data['message'] ?? 'Erreur lors du chargement';
         }
@@ -92,20 +80,20 @@ class TransactionProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     } catch (e) {
-      print('❌ Erreur loadTransactions: $e');
       _errorMessage = 'Erreur: $e';
       _isLoading = false;
       notifyListeners();
     }
   }
 
+  // ✅ CORRECTION : Extraction et formatage correct des dates
   void _extractHistoriqueTransactions() {
     _historiqueTransactions = [];
     
     for (var transaction in _transactions) {
       final compteId = transaction['compte_id'];
       final numCompte = transaction['num_compte']?.toString() ?? 
-                        transaction['compte_numero']?.toString() ?? 
+                        transaction['compte_num']?.toString() ?? 
                         'N/A';
       final nomCompte = transaction['nom_compte']?.toString() ?? 
                         transaction['compte_nom']?.toString() ?? 
@@ -114,22 +102,32 @@ class TransactionProvider extends ChangeNotifier {
       final montantEngager = _toDouble(transaction['montant_engager'] ?? transaction['montant']);
       final montantLiquider = _toDouble(transaction['montant_liquider'] ?? transaction['montant_liquide']);
       
-      final dateStr = transaction['date_transaction']?.toString() ?? 
-                      transaction['date_creation']?.toString() ?? 
-                      DateTime.now().toIso8601String();
+      // ✅ Récupérer et parser correctement la date
+      String dateStr = transaction['date_transaction']?.toString() ?? 
+                       transaction['date_creation']?.toString() ?? 
+                       transaction['date']?.toString() ??
+                       DateTime.now().toIso8601String();
+      
       DateTime date;
       try {
-        date = DateTime.parse(dateStr);
+        if (dateStr.contains('-') && dateStr.length >= 10) {
+          final parts = dateStr.split('-');
+          date = DateTime(
+            int.parse(parts[0]), 
+            int.parse(parts[1]), 
+            int.parse(parts[2].substring(0, 2))
+          );
+        } else {
+          date = DateTime.parse(dateStr);
+        }
       } catch (e) {
         date = DateTime.now();
       }
       
-      // ✅ Formatage manuel des dates sans utiliser intl
       final String day = date.day.toString().padLeft(2, '0');
       final String month = date.month.toString().padLeft(2, '0');
       final String year = date.year.toString();
       
-      // Jours de la semaine et mois en français
       const weekdays = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
       const months = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 
                       'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
@@ -150,7 +148,7 @@ class TransactionProvider extends ChangeNotifier {
         'num_compte': numCompte,
         'nom_compte': nomCompte,
         'compte_info': '$numCompte - $nomCompte',
-        'statut': transaction['statut']?.toString() ?? 'inconnu',
+        'statut': transaction['statut']?.toString() ?? 'approuve',
         'admin_id': transaction['admin_id']?.toString() ?? 'Admin',
         'taux_engagement': _toDouble(transaction['taux_engagement']),
         'taux_execution': _toDouble(transaction['taux_execution']),
@@ -161,8 +159,6 @@ class TransactionProvider extends ChangeNotifier {
     _historiqueTransactions.sort((a, b) => 
       (b['date'] ?? '').compareTo(a['date'] ?? '')
     );
-    
-    print('📊 ${_historiqueTransactions.length} transactions dans l\'historique');
   }
 
   void _calculateStats() {
@@ -199,13 +195,6 @@ class TransactionProvider extends ChangeNotifier {
     
     _tauxLiquidation = _tauxEngagement * _tauxMensuel;
     _montantReste = totalEngage - totalLiquide;
-    
-    print('📊 Stats calculées:');
-    print('   Total engagé: $_totalEngage');
-    print('   Total liquidé: $_totalLiquide');
-    print('   Taux engagement: ${(_tauxEngagement * 100).toStringAsFixed(1)}%');
-    print('   Taux exécution: ${(_tauxMensuel * 100).toStringAsFixed(1)}%');
-    print('   Taux liquidation: ${(_tauxLiquidation * 100).toStringAsFixed(1)}%');
   }
 
   Future<bool> createTransaction(Map<String, dynamic> data) async {
@@ -222,22 +211,14 @@ class TransactionProvider extends ChangeNotifier {
         return false;
       }
 
-      print('📤 Création d\'une transaction...');
-      print('📦 Données: $data');
-      
       final response = await http.post(
         Uri.parse(ApiConfig.transactionsUrl),
         headers: ApiConfig.getHeaders(token),
         body: json.encode(data),
       );
 
-      print('📥 Status: ${response.statusCode}');
-      
-      final responseBody = response.body;
-      print('📦 Réponse: $responseBody');
-
       if (response.statusCode == 201 || response.statusCode == 200) {
-        final responseData = json.decode(responseBody);
+        final responseData = json.decode(response.body);
         if (responseData['success'] == true) {
           _isLoading = false;
           notifyListeners();
@@ -248,7 +229,7 @@ class TransactionProvider extends ChangeNotifier {
         }
       } else {
         try {
-          final errorData = json.decode(responseBody);
+          final errorData = json.decode(response.body);
           _errorMessage = errorData['message'] ?? 'Erreur ${response.statusCode}';
         } catch (e) {
           _errorMessage = 'Erreur ${response.statusCode}';
@@ -259,7 +240,6 @@ class TransactionProvider extends ChangeNotifier {
       notifyListeners();
       return false;
     } catch (e) {
-      print('❌ Erreur createTransaction: $e');
       _errorMessage = 'Erreur: $e';
       _isLoading = false;
       notifyListeners();

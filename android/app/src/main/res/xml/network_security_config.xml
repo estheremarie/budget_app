@@ -9,7 +9,7 @@
     
     <!-- Autoriser spécifiquement votre serveur -->
     <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="true"> 192.168.88.14</domain>
+        <domain includeSubdomains="true"> 192.168.88.43</domain>
         <domain includeSubdomains="true">localhost</domain>
     </domain-config>
 </network-security-config>

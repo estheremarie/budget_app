@@ -7,45 +7,65 @@ import 'login_screen.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   final String token;
-  
   const ResetPasswordScreen({super.key, required this.token});
 
   @override
   State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
 }
 
-class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
+class _ResetPasswordScreenState extends State<ResetPasswordScreen>
+    with SingleTickerProviderStateMixin {
   final TextEditingController _newPasswordController = TextEditingController();
   final TextEditingController _confirmPasswordController = TextEditingController();
-  
+
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _isLoading = false;
   String? _errorMessage;
   bool _isSuccess = false;
 
+  late AnimationController _animationController;
+  late Animation<double> _fadeAnimation;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 600),
+      vsync: this,
+    );
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
+    );
+    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOutBack),
+    );
+    _animationController.forward();
+  }
+
+  @override
+  void dispose() {
+    _animationController.dispose();
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
   Future<void> _resetPassword() async {
     final newPassword = _newPasswordController.text.trim();
     final confirmPassword = _confirmPasswordController.text.trim();
 
     if (newPassword.isEmpty || confirmPassword.isEmpty) {
-      setState(() {
-        _errorMessage = 'Veuillez remplir tous les champs';
-      });
+      setState(() => _errorMessage = 'Veuillez remplir tous les champs');
       return;
     }
-
     if (newPassword.length < 6) {
-      setState(() {
-        _errorMessage = 'Le mot de passe doit contenir au moins 6 caractères';
-      });
+      setState(() => _errorMessage = 'Le mot de passe doit contenir au moins 6 caractères');
       return;
     }
-
     if (newPassword != confirmPassword) {
-      setState(() {
-        _errorMessage = 'Les mots de passe ne correspondent pas';
-      });
+      setState(() => _errorMessage = 'Les mots de passe ne correspondent pas');
       return;
     }
 
@@ -57,22 +77,22 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     final authProvider = context.read<AuthProvider>();
     final success = await authProvider.resetPassword(widget.token, newPassword);
 
-    setState(() {
-      _isLoading = false;
-    });
+    setState(() => _isLoading = false);
 
     if (success && mounted) {
-      setState(() {
-        _isSuccess = true;
-      });
-      
+      setState(() => _isSuccess = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('✅ Mot de passe réinitialisé avec succès !'),
+          backgroundColor: AppColors.orPrincipal,
+          duration: Duration(seconds: 3),
+        ),
+      );
       Future.delayed(const Duration(seconds: 3), () {
         if (mounted) {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(
-              builder: (context) => const LoginScreen(),
-            ),
+            MaterialPageRoute(builder: (_) => const LoginScreen()),
           );
         }
       });
@@ -94,17 +114,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: AppColors.orPrincipal),
-          onPressed: () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const LoginScreen(),
-              ),
-            );
-          },
+          onPressed: () => Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const LoginScreen()),
+          ),
         ),
         title: const Text(
-          'Réinitialisation du mot de passe',
+          'Réinitialisation',
           style: TextStyle(
             color: AppColors.orClair,
             fontWeight: FontWeight.bold,
@@ -130,69 +146,69 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         child: Center(
           child: SingleChildScrollView(
             padding: EdgeInsets.all(isSmallScreen ? 16 : 24),
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 440),
-              padding: const EdgeInsets.all(28),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8F9FA),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: AppColors.orPrincipal.withOpacity(0.15),
-                  width: 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.15),
-                    spreadRadius: 5,
-                    blurRadius: 30,
-                    offset: const Offset(0, 10),
-                  ),
-                  BoxShadow(
-                    color: AppColors.orPrincipal.withOpacity(0.05),
-                    spreadRadius: 10,
-                    blurRadius: 40,
-                    offset: const Offset(0, 15),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Icône
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      gradient: _isSuccess ? 
-                        LinearGradient(colors: [Colors.green, Colors.green.shade700]) :
-                        AppColors.gradientOr,
-                      shape: BoxShape.circle,
+            child: FadeTransition(
+              opacity: _fadeAnimation,
+              child: ScaleTransition(
+                scale: _scaleAnimation,
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  padding: const EdgeInsets.all(28),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: AppColors.orPrincipal.withOpacity(0.15),
+                      width: 1,
                     ),
-                    child: Icon(
-                      _isSuccess ? Icons.check_circle : Icons.lock_reset,
-                      color: _isSuccess ? Colors.white : AppColors.bluePrincipal,
-                      size: 50,
-                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.15),
+                        spreadRadius: 5,
+                        blurRadius: 30,
+                        offset: const Offset(0, 10),
+                      ),
+                      BoxShadow(
+                        color: AppColors.orPrincipal.withOpacity(0.05),
+                        spreadRadius: 10,
+                        blurRadius: 40,
+                        offset: const Offset(0, 15),
+                      ),
+                    ],
                   ),
-                  
-                  const SizedBox(height: 18),
-                  
-                  // Titre
-                  Text(
-                    _isSuccess ? 'Mot de passe réinitialisé !' : 'Nouveau mot de passe',
-                    style: TextStyle(
-                      fontSize: isSmallScreen ? 22 : 26,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.bluePrincipal,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  
-                  const SizedBox(height: 10),
-                  
-                  // Message de succès
-                  if (_isSuccess)
-                    Column(
-                      children: [
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Icône avec animation
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 500),
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          gradient: _isSuccess
+                              ? const LinearGradient(colors: [Colors.green, Colors.greenAccent])
+                              : AppColors.gradientOr,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          _isSuccess ? Icons.check_circle : Icons.lock_reset,
+                          color: _isSuccess ? Colors.white : AppColors.bluePrincipal,
+                          size: 50,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+
+                      // Titre
+                      Text(
+                        _isSuccess ? 'Mot de passe réinitialisé !' : 'Nouveau mot de passe',
+                        style: TextStyle(
+                          fontSize: isSmallScreen ? 22 : 26,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.bluePrincipal,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 10),
+
+                      if (_isSuccess) ...[
                         Text(
                           'Votre mot de passe a été réinitialisé avec succès.',
                           style: TextStyle(
@@ -203,7 +219,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          'Redirection vers la page de connexion...',
+                          'Redirection vers la connexion...',
                           style: TextStyle(
                             fontSize: 14,
                             color: AppColors.orPrincipal,
@@ -218,217 +234,161 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                           minHeight: 4,
                         ),
                       ],
-                    ),
-                  
-                  // Formulaire de réinitialisation
-                  if (!_isSuccess) ...[
-                    Text(
-                      'Entrez votre nouveau mot de passe ci-dessous',
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: AppColors.textSecondary,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    
-                    const SizedBox(height: 24),
-                    
-                    // Message d'erreur
-                    if (_errorMessage != null)
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: AppColors.error.withOpacity(0.08),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: AppColors.error.withOpacity(0.2),
+
+                      if (!_isSuccess) ...[
+                        Text(
+                          'Entrez votre nouveau mot de passe ci-dessous',
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: AppColors.textSecondary,
                           ),
+                          textAlign: TextAlign.center,
                         ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.error_outline,
-                              color: AppColors.error,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                _errorMessage!,
-                                style: const TextStyle(
-                                  color: AppColors.error,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                        const SizedBox(height: 24),
+
+                        if (_errorMessage != null)
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.error.withOpacity(0.08),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: AppColors.error.withOpacity(0.2),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    
-                    if (_errorMessage != null) const SizedBox(height: 18),
-                    
-                    // Nouveau mot de passe
-                    TextField(
-                      controller: _newPasswordController,
-                      obscureText: _obscurePassword,
-                      style: const TextStyle(fontSize: 15, color: AppColors.bluePrincipal),
-                      decoration: InputDecoration(
-                        hintText: "Nouveau mot de passe",
-                        hintStyle: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey.shade500,
-                        ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        prefixIcon: Icon(
-                          Icons.lock_outline,
-                          color: AppColors.orPrincipal,
-                          size: 22,
-                        ),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                            color: Colors.grey.shade500,
-                            size: 20,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _obscurePassword = !_obscurePassword;
-                            });
-                          },
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(
-                            color: AppColors.orPrincipal,
-                            width: 2,
-                          ),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 16,
-                        ),
-                      ),
-                    ),
-                    
-                    const SizedBox(height: 14),
-                    
-                    // Confirmation du mot de passe
-                    TextField(
-                      controller: _confirmPasswordController,
-                      obscureText: _obscureConfirmPassword,
-                      style: const TextStyle(fontSize: 15, color: AppColors.bluePrincipal),
-                      decoration: InputDecoration(
-                        hintText: "Confirmer le mot de passe",
-                        hintStyle: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey.shade500,
-                        ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        prefixIcon: Icon(
-                          Icons.lock_outline,
-                          color: AppColors.orPrincipal,
-                          size: 22,
-                        ),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscureConfirmPassword ? Icons.visibility_off : Icons.visibility,
-                            color: Colors.grey.shade500,
-                            size: 20,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _obscureConfirmPassword = !_obscureConfirmPassword;
-                            });
-                          },
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(
-                            color: AppColors.orPrincipal,
-                            width: 2,
-                          ),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 16,
-                        ),
-                      ),
-                    ),
-                    
-                    const SizedBox(height: 24),
-                    
-                    // Bouton de réinitialisation
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _isLoading ? null : _resetPassword,
-                        style: ElevatedButton.styleFrom(
-                          elevation: 4,
-                          minimumSize: const Size(double.infinity, 54),
-                          backgroundColor: AppColors.orPrincipal,
-                          foregroundColor: AppColors.bluePrincipal,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          shadowColor: AppColors.orPrincipal.withOpacity(0.3),
-                          disabledBackgroundColor: AppColors.orPrincipal.withOpacity(0.5),
-                        ),
-                        child: _isLoading
-                            ? const SizedBox(
-                                height: 26,
-                                width: 26,
-                                child: CircularProgressIndicator(
-                                  color: AppColors.bluePrincipal,
-                                  strokeWidth: 2.5,
-                                ),
-                              )
-                            : Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Text(
-                                    "RÉINITIALISER",
-                                    style: TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.bluePrincipal,
-                                      letterSpacing: 0.5,
+                            child: Row(
+                              children: [
+                                Icon(Icons.error_outline, color: AppColors.error, size: 20),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    _errorMessage!,
+                                    style: const TextStyle(
+                                      color: AppColors.error,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
                                     ),
                                   ),
-                                  const SizedBox(width: 10),
-                                  Icon(
-                                    Icons.lock_reset,
-                                    color: AppColors.bluePrincipal,
-                                    size: 22,
-                                  ),
-                                ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (_errorMessage != null) const SizedBox(height: 18),
+
+                        // Champ nouveau mot de passe
+                        _buildPasswordField(
+                          controller: _newPasswordController,
+                          hint: 'Nouveau mot de passe',
+                          obscure: _obscurePassword,
+                          onToggle: () => setState(() => _obscurePassword = !_obscurePassword),
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Champ confirmation
+                        _buildPasswordField(
+                          controller: _confirmPasswordController,
+                          hint: 'Confirmer le mot de passe',
+                          obscure: _obscureConfirmPassword,
+                          onToggle: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                        ),
+                        const SizedBox(height: 24),
+
+                        // Bouton
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: _isLoading ? null : _resetPassword,
+                            style: ElevatedButton.styleFrom(
+                              elevation: 4,
+                              minimumSize: const Size(double.infinity, 54),
+                              backgroundColor: AppColors.orPrincipal,
+                              foregroundColor: AppColors.bluePrincipal,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
                               ),
-                      ),
-                    ),
-                  ],
-                ],
+                              shadowColor: AppColors.orPrincipal.withOpacity(0.3),
+                              disabledBackgroundColor: AppColors.orPrincipal.withOpacity(0.5),
+                            ),
+                            child: _isLoading
+                                ? const SizedBox(
+                                    height: 26,
+                                    width: 26,
+                                    child: CircularProgressIndicator(
+                                      color: AppColors.bluePrincipal,
+                                      strokeWidth: 2.5,
+                                    ),
+                                  )
+                                : Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: const [
+                                      Text(
+                                        "RÉINITIALISER",
+                                        style: TextStyle(
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppColors.bluePrincipal,
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                      SizedBox(width: 10),
+                                      Icon(
+                                        Icons.lock_reset,
+                                        color: AppColors.bluePrincipal,
+                                        size: 22,
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildPasswordField({
+    required TextEditingController controller,
+    required String hint,
+    required bool obscure,
+    required VoidCallback onToggle,
+  }) {
+    return TextField(
+      controller: controller,
+      obscureText: obscure,
+      style: const TextStyle(fontSize: 15, color: AppColors.bluePrincipal),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: TextStyle(fontSize: 14, color: Colors.grey.shade500),
+        filled: true,
+        fillColor: Colors.white,
+        prefixIcon: Icon(Icons.lock_outline, color: AppColors.orPrincipal, size: 22),
+        suffixIcon: IconButton(
+          icon: Icon(
+            obscure ? Icons.visibility_off : Icons.visibility,
+            color: Colors.grey.shade500,
+            size: 20,
+          ),
+          onPressed: onToggle,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.orPrincipal, width: 2),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       ),
     );
   }

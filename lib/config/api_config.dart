@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 class ApiConfig {
   
   // ✅ CORRECTION : Supprimer l'espace avant l'IP
-  static const String LOCAL_IP = '192.168.88.14';  // ← Plus d'espace !
+  static const String LOCAL_IP = '192.168.88.43';  // ← Plus d'espace !
   static const String PORT = '3000';
   
   static String get baseUrl {

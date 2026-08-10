@@ -134,36 +134,51 @@ class DashboardProvider extends ChangeNotifier {
     print('   Taux liquidation: ${(_tauxLiquidation * 100).toStringAsFixed(1)}%');
   }
 
+  // 🔥 METHODE CORRIGÉE : utilise date_transaction en priorité
   void _extractHistorique(Map<String, dynamic>? data) {
     _historique = [];
-    
     if (data == null) return;
 
     final historiqueData = data['historique'] as List<dynamic>?;
-    
     if (historiqueData != null && historiqueData.isNotEmpty) {
       for (var item in historiqueData) {
+        // Priorité à date_transaction, sinon date
+        String rawDate = item['date_transaction'] ?? item['date'] ?? '';
+        String formattedDate = _formatDate(rawDate);
+        String completeDate = item['date_complete'] ?? '';
+
         _historique.add({
           'id': item['id'],
-          'date': item['date'] ?? 'N/A',
-          'date_complete': item['date_complete'] ?? 'Date inconnue',
+          'date': formattedDate,
+          'date_complete': completeDate,
           'montant_liquider': _toDouble(item['montant_liquider']),
           'num_compte': item['num_compte'] ?? 'N/A',
           'nom_compte': item['nom_compte'] ?? 'Compte inconnu',
         });
       }
-      
       _historique.sort((a, b) => (b['date'] ?? '').compareTo(a['date'] ?? ''));
-      
       print('📊 ${_historique.length} transactions dans l\'historique');
     }
   }
 
-  // ✅ Extraire les notifications
+  // Fonction utilitaire pour formater YYYY-MM-DD en DD/MM/YYYY
+  String _formatDate(String raw) {
+    if (raw.isEmpty) return 'N/A';
+    // Si déjà au format DD/MM/YYYY, retourner tel quel
+    if (RegExp(r'^\d{2}/\d{2}/\d{4}$').hasMatch(raw)) return raw;
+    // Essayer de parser YYYY-MM-DD
+    try {
+      final parts = raw.split('-');
+      if (parts.length == 3) {
+        return '${parts[2]}/${parts[1]}/${parts[0]}';
+      }
+    } catch (_) {}
+    return raw;
+  }
+
   void _extractNotifications(Map<String, dynamic>? data) {
     _notifications = [];
     _notificationCount = 0;
-    
     if (data == null) return;
 
     final notificationsData = data['notifications'] as List<dynamic>?;
@@ -180,14 +195,10 @@ class DashboardProvider extends ChangeNotifier {
         });
       }
     }
-    
-    // ✅ Récupérer le compteur
     _notificationCount = _toInt(data['notificationCount']);
-    
     print('📬 $_notificationCount notifications non lues');
   }
 
-  // ✅ Marquer une notification comme lue
   Future<bool> markNotificationAsRead(int id) async {
     try {
       final token = await _getToken();
@@ -209,7 +220,6 @@ class DashboardProvider extends ChangeNotifier {
     }
   }
 
-  // ✅ Marquer toutes les notifications comme lues
   Future<bool> markAllNotificationsAsRead() async {
     try {
       final token = await _getToken();
