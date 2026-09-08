@@ -1,48 +1,69 @@
 // lib/models/user_model.dart
+
 class UserModel {
   final int id;
-  final String username;
-  final String? nom;
+  final String nom;
   final String? prenom;
-  final String role;
   final String? email;
+  final String? role;
+  final bool? actif;
+  final String? dateCreation;
 
   UserModel({
     required this.id,
-    required this.username,
-    this.nom,
+    required this.nom,
     this.prenom,
-    required this.role,
     this.email,
+    this.role,
+    this.actif,
+    this.dateCreation,
   });
 
+  // ✅ Convertir JSON vers UserModel
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
       id: json['id'] ?? 0,
-      username: json['username'] ?? '',
       nom: json['nom'] ?? '',
       prenom: json['prenom'] ?? '',
-      role: json['role'] ?? 'Utilisateur',
       email: json['email'] ?? '',
+      role: json['role'] ?? 'user',
+      actif: json['actif'] ?? true,
+      dateCreation: json['date_creation'] ?? '',
     );
   }
 
-  // ✅ GETTER fullName pour afficher le nom complet
-  String get fullName {
-    if (nom != null && prenom != null && nom!.isNotEmpty && prenom!.isNotEmpty) {
-      return '$prenom $nom';
-    }
-    return username;
-  }
-
+  // ✅ Convertir UserModel vers JSON
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'username': username,
       'nom': nom,
       'prenom': prenom,
-      'role': role,
       'email': email,
+      'role': role,
+      'actif': actif,
+      'date_creation': dateCreation,
     };
   }
+
+  // ✅ GETTERS pour l'affichage
+  String get fullName {
+    if (prenom != null && prenom!.isNotEmpty && nom.isNotEmpty) {
+      return '$prenom $nom';
+    }
+    return nom;
+  }
+
+  String get displayName {
+    if (prenom != null && prenom!.isNotEmpty) {
+      return prenom!;
+    }
+    return nom;
+  }
+
+  String get statutLabel {
+    return actif == true ? 'actif' : 'inactif';
+  }
+
+  bool get isActive => actif == true;
+  bool get isAdmin => role == 'admin';
 }

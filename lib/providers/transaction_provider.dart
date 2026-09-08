@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:intl/intl.dart';
 import '../config/api_config.dart';
 
 class TransactionProvider extends ChangeNotifier {
@@ -11,6 +12,10 @@ class TransactionProvider extends ChangeNotifier {
   String? _errorMessage;
   String? _token;
 
+  // ✅ Nouvelles listes pour engagements et liquidations
+  List<Map<String, dynamic>> _engagements = [];
+  List<Map<String, dynamic>> _liquidations = [];
+
   double _totalEngage = 0;
   double _totalLiquide = 0;
   int _totalOperations = 0;
@@ -19,8 +24,11 @@ class TransactionProvider extends ChangeNotifier {
   double _tauxLiquidation = 0;
   double _montantReste = 0;
 
+  // ✅ Getters
   List<Map<String, dynamic>> get transactions => _transactions;
   List<Map<String, dynamic>> get historiqueTransactions => _historiqueTransactions;
+  List<Map<String, dynamic>> get engagements => _engagements;
+  List<Map<String, dynamic>> get liquidations => _liquidations;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   
@@ -44,6 +52,285 @@ class TransactionProvider extends ChangeNotifier {
     return null;
   }
 
+  // ✅ Définir les engagements
+  void setEngagements(List<Map<String, dynamic>> engagements) {
+    _engagements = engagements;
+    notifyListeners();
+  }
+
+  // ✅ Définir les liquidations
+  void setLiquidations(List<Map<String, dynamic>> liquidations) {
+    _liquidations = liquidations;
+    notifyListeners();
+  }
+
+  // ✅ Ajouter un engagement
+  void addEngagement(Map<String, dynamic> engagement) {
+    _engagements.insert(0, engagement);
+    notifyListeners();
+  }
+
+  // ✅ Ajouter une liquidation
+  void addLiquidation(Map<String, dynamic> liquidation) {
+    _liquidations.insert(0, liquidation);
+    notifyListeners();
+  }
+
+  // ✅ CRÉER UN ENGAGEMENT
+  Future<bool> createEngagement(Map<String, dynamic> data) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      // Simuler un appel API - Dans la vraie vie, vous feriez un appel HTTP
+      // Pour l'instant, on ajoute localement
+      final newEngagement = {
+        'id': 'ENG-${DateTime.now().millisecondsSinceEpoch}',
+        ...data,
+        'created_at': DateTime.now().toIso8601String(),
+      };
+      _engagements.insert(0, newEngagement);
+      
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'Erreur: $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  // ✅ CRÉER UNE LIQUIDATION
+  Future<bool> createLiquidation(Map<String, dynamic> data) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final newLiquidation = {
+        'id': 'LIQ-${DateTime.now().millisecondsSinceEpoch}',
+        ...data,
+        'created_at': DateTime.now().toIso8601String(),
+      };
+      _liquidations.insert(0, newLiquidation);
+      
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'Erreur: $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  // ✅ METTRE À JOUR UN ENGAGEMENT PAR COMPTE
+  Future<bool> updateEngagementByCompte(String numCompte, Map<String, dynamic> data) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final index = _engagements.indexWhere((eng) => eng['compte'] == numCompte);
+      if (index != -1) {
+        _engagements[index] = {
+          ..._engagements[index],
+          ...data,
+          'updated_at': DateTime.now().toIso8601String(),
+        };
+      }
+      
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'Erreur: $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  // ✅ METTRE À JOUR UNE LIQUIDATION PAR COMPTE
+  Future<bool> updateLiquidationByCompte(String numCompte, Map<String, dynamic> data) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final index = _liquidations.indexWhere((liq) => liq['compte'] == numCompte);
+      if (index != -1) {
+        _liquidations[index] = {
+          ..._liquidations[index],
+          ...data,
+          'updated_at': DateTime.now().toIso8601String(),
+        };
+      }
+      
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'Erreur: $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  // ✅ METTRE À JOUR LE STATUT D'UN ENGAGEMENT
+  Future<bool> updateEngagementStatut(String id, String statut) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final index = _engagements.indexWhere((eng) => eng['id'] == id);
+      if (index != -1) {
+        _engagements[index]['statut'] = statut;
+        _engagements[index]['date_validation'] = DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now());
+      }
+      
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'Erreur: $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  // ✅ METTRE À JOUR LE STATUT D'UNE LIQUIDATION - NOUVELLE MÉTHODE AJOUTÉE
+  Future<bool> updateLiquidationStatut(String id, String statut) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final index = _liquidations.indexWhere((liq) => liq['id'] == id);
+      if (index != -1) {
+        _liquidations[index]['statut'] = statut;
+        _liquidations[index]['date_validation'] = DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now());
+        
+        // Si la liquidation est validée, mettre à jour le montant liquidé dans l'engagement correspondant
+        if (statut == 'validé') {
+          final compte = _liquidations[index]['compte'];
+          final montant = _toDouble(_liquidations[index]['montant']);
+          await updateEngagementMontantLiquide(compte, montant);
+        }
+      }
+      
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'Erreur: $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  // ✅ METTRE À JOUR LE MONTANT D'UNE LIQUIDATION
+  Future<bool> updateLiquidationMontant(String id, double montant, double taux) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final index = _liquidations.indexWhere((liq) => liq['id'] == id);
+      if (index != -1) {
+        _liquidations[index]['montant'] = montant;
+        _liquidations[index]['taux_liquidation'] = taux;
+        _liquidations[index]['date_validation'] = DateFormat('dd/MM/yyyy HH:mm').format(DateTime.now());
+        
+        // Si le montant est supérieur à 0, mettre à jour le statut
+        if (montant > 0) {
+          _liquidations[index]['statut'] = 'validé';
+        }
+      }
+      
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'Erreur: $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  // ✅ METTRE À JOUR LE MONTANT LIQUIDE DANS L'ENGAGEMENT
+  Future<bool> updateEngagementMontantLiquide(String numCompte, double montantLiquide) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final index = _engagements.indexWhere((eng) => eng['compte'] == numCompte);
+      if (index != -1) {
+        _engagements[index]['montant_liquide'] = montantLiquide;
+      }
+      
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'Erreur: $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  // ✅ SUPPRIMER UN ENGAGEMENT PAR ID DE COMPTE
+  Future<bool> deleteEngagementByCompteId(int compteId) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      _engagements.removeWhere((eng) => eng['compte_id'] == compteId);
+      
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'Erreur: $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  // ✅ SUPPRIMER UNE LIQUIDATION PAR ID DE COMPTE
+  Future<bool> deleteLiquidationByCompteId(int compteId) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      _liquidations.removeWhere((liq) => liq['compte_id'] == compteId);
+      
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = 'Erreur: $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  // ✅ CHARGER LES TRANSACTIONS
   Future<void> loadTransactions() async {
     _isLoading = true;
     _errorMessage = null;
@@ -86,7 +373,6 @@ class TransactionProvider extends ChangeNotifier {
     }
   }
 
-  // ✅ CORRECTION : Extraction et formatage correct des dates
   void _extractHistoriqueTransactions() {
     _historiqueTransactions = [];
     
@@ -102,7 +388,6 @@ class TransactionProvider extends ChangeNotifier {
       final montantEngager = _toDouble(transaction['montant_engager'] ?? transaction['montant']);
       final montantLiquider = _toDouble(transaction['montant_liquider'] ?? transaction['montant_liquide']);
       
-      // ✅ Récupérer et parser correctement la date
       String dateStr = transaction['date_transaction']?.toString() ?? 
                        transaction['date_creation']?.toString() ?? 
                        transaction['date']?.toString() ??
@@ -197,6 +482,7 @@ class TransactionProvider extends ChangeNotifier {
     _montantReste = totalEngage - totalLiquide;
   }
 
+  // ✅ CRÉER UNE TRANSACTION
   Future<bool> createTransaction(Map<String, dynamic> data) async {
     _isLoading = true;
     _errorMessage = null;
@@ -247,6 +533,7 @@ class TransactionProvider extends ChangeNotifier {
     }
   }
 
+  // ✅ APPOUVER UNE TRANSACTION
   Future<bool> approveTransaction(int id) async {
     _isLoading = true;
     _errorMessage = null;
